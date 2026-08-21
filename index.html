@@ -696,6 +696,7 @@
       </div>
       <div class="sesacts">
         <button class="mini solid" id="ses-new">+ Sesi baru</button>
+        <button class="mini" id="ses-rename">Ubah nama</button>
         <button class="mini" id="ses-end">Akhiri sesi</button>
         <button class="mini solid" id="ses-reopen" hidden>Aktifkan lagi</button>
         <button class="mini danger" id="ses-del">Hapus sesi</button>
@@ -982,6 +983,23 @@
   </div>
 </div>
 
+<div class="sheet" id="rn-sheet" hidden>
+  <div class="sheet-bd" role="dialog" aria-modal="true" aria-labelledby="rn-title">
+    <div class="ac-lab">Ubah sesi</div>
+    <div class="ac-row">
+      <span class="ac-ic"><i data-lucide="pencil"></i></span>
+      <div class="ac-t"><b id="rn-title">&mdash;</b><span id="rn-info"></span></div>
+    </div>
+    <div class="field"><label for="rn-name">Nama sesi</label>
+      <input type="text" id="rn-name" maxlength="40" placeholder="mis. September 2026"></div>
+    <div class="ac-act" style="margin-top:16px">
+      <button class="mini" id="rn-cancel">Batal</button>
+      <button class="btn" id="rn-save"><i data-lucide="check"></i>Simpan</button>
+    </div>
+    <div class="g-msg" id="rn-msg"></div>
+  </div>
+</div>
+
 <div class="sheet" id="cl-sheet" hidden>
   <div class="sheet-bd cl-bd" role="dialog" aria-modal="true" aria-label="Kalkulator">
     <div class="cl-top">
@@ -1204,6 +1222,24 @@
     if(!host) return;
     var sym="BYBIT:SOLUSDT.P", iv="60", ready=false, busy=false;
 
+    function marks(){
+      press(document.getElementById("tv-syms"), sym, "data-tvs");
+      press(document.getElementById("tv-ivs"), iv, "data-tvi");
+      var known=document.querySelector('[data-tvs="'+sym.replace(/"/g,"")+'"]');
+      document.getElementById("tv-sym").value = known ? "" : sym;
+    }
+    function remember(){
+      if(window.__tvPref) window.__tvPref.set(sym,iv);
+    }
+    /* dipanggil aplikasi saat preferensi akun dipulihkan */
+    window.__tvApply=function(ns,ni){
+      var ch=false;
+      if(ns && ns!==sym){ sym=ns; ch=true; }
+      if(ni && ni!==iv){ iv=ni; ch=true; }
+      marks();
+      if(ch && ready) draw();
+    };
+
     function draw(){
       if(!window.TradingView || !window.TradingView.widget){
         host.innerHTML='<div class="tv-fb">Grafik TradingView tidak dapat dimuat.<br>Periksa koneksi, lalu muat ulang halaman.</div>';
@@ -1244,24 +1280,35 @@
       var b=ev.target.closest("[data-tvs]"); if(!b) return;
       sym=b.getAttribute("data-tvs"); press(this,sym,"data-tvs");
       document.getElementById("tv-sym").value="";
-      boot();
+      remember(); boot();
     });
     document.getElementById("tv-ivs").addEventListener("click",function(ev){
       var b=ev.target.closest("[data-tvi]"); if(!b) return;
       iv=b.getAttribute("data-tvi"); press(this,iv,"data-tvi");
-      boot();
+      remember(); boot();
     });
     function applyCustom(){
       var v=(document.getElementById("tv-sym").value||"").trim().toUpperCase();
       if(!v) return;
       sym = v.indexOf(":")<0 ? "BYBIT:"+v : v;
       press(document.getElementById("tv-syms"),"__none__","data-tvs");
-      boot();
+      remember(); boot();
     }
     document.getElementById("tv-go").addEventListener("click",applyCustom);
     document.getElementById("tv-sym").addEventListener("keydown",function(ev){
       if(ev.key==="Enter"){ ev.preventDefault(); applyCustom(); }
     });
+
+    (function waitPref(n){
+      if(window.__tvPref){
+        var p=window.__tvPref.get();
+        if(p && p.sym) sym=p.sym;
+        if(p && p.iv)  iv=p.iv;
+        marks();
+        return;
+      }
+      if(n>0) setTimeout(function(){ waitPref(n-1); },300);
+    })(20);
 
     var card=document.getElementById("sec-tv");
     if(window.IntersectionObserver){
@@ -1418,6 +1465,7 @@
     modal:2500, days:67, start:"2026-08-04", end:"2026-10-09", weekend:true, wkTrade:{},
     entryL:75, entryS:80, levL:7, mmr:0.005,
     scale:"lin", cur:"usd", tview:"plan", inCur:"usd", calCur:"idr", calMode:"pl", side:"long",
+    tvSym:"BYBIT:SOLUSDT.P", tvIv:"60",
     openDay:null, editId:null, calMon:null
   };
   var ENTRIES = [];
@@ -1426,7 +1474,7 @@
   /* ---------- sesi + penyimpanan ---------- */
   var SESSIONS = {};      // id -> {name,start,days,modal,status,created,ended,total,count}
   var SID = null;
-  var UIKEYS = ["scale","cur","tview","inCur","calCur","calMode","side"];
+  var UIKEYS = ["scale","cur","tview","inCur","calCur","calMode","side","tvSym","tvIv"];
 
   function newId(){ return "s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
   function monthName(dateStr){
@@ -1541,7 +1589,8 @@
   var SDK = "https://www.gstatic.com/firebasejs/12.17.0/";
   var ROOT = null;   // diisi "users/<uid>" setelah login
   var SYNC = ["price","range","trades","lev","pct","kurs","cost","modal","start","end","weekend","wkTrade","entryL","entryS","levL","mmr"];
-  var FB = { db:null, api:null, ready:false, gotIndex:false, gotP:false, gotE:false, unsub:[] };
+  var FB = { db:null, api:null, ready:false, gotIndex:false, gotP:false, gotE:false, unsub:[],
+             idxOff:null, infoOn:false, err:false, tries:0, retryT:null, stateDone:false };
 
   function setSync(state,text){
     var el=$("sync"); if(!el) return;
@@ -1554,7 +1603,10 @@
                                 isFinite(e.entry)?e.entry:null, isFinite(e.exit)?e.exit:null, e.side||""]; }));
   }
   function fbFail(e){
-    setSync("err", (e&&e.code==="PERMISSION_DENIED") ? "Akses ditolak \u00b7 cek Rules akun" : "Gagal sinkron \u00b7 tersimpan lokal");
+    FB.err=true;
+    setSync("err", (e&&e.code==="PERMISSION_DENIED") ? "Akses ditolak \u00b7 cek Rules akun"
+                                                     : "Gagal sinkron \u00b7 mencoba lagi\u2026");
+    scheduleRetry();
   }
 
   var APP=null, AUTH=null, AUTHM=null, DBM=null, UID=null, MODE=null, BOOTED=false;
@@ -1739,14 +1791,55 @@
     if(MODE!=="user" || !DBM || !ROOT) return;
     var d=DBM;
     FB.api=d; FB.db=d.getDatabase(APP); FB.ready=true;
-    d.onValue(d.ref(FB.db,".info/connected"), function(s){
-      var el=$("sync");
-      if(el && AUTH && AUTH.currentUser) el.title="Masuk sebagai "+AUTH.currentUser.email;
-      if(s.val()) setSync("ok","Tersinkron \u00b7 akun");
-      else setSync("off","Terputus \u00b7 tersimpan lokal");
-    });
-    d.onValue(d.ref(FB.db,ROOT+"/index"), onRemoteIndex, fbFail);
+    if(!FB.infoOn){
+      FB.infoOn=true;
+      d.onValue(d.ref(FB.db,".info/connected"), function(s){
+        var el=$("sync");
+        if(el && AUTH && AUTH.currentUser) el.title="Masuk sebagai "+AUTH.currentUser.email+" \u2014 klik untuk sambung ulang";
+        if(s.val()){
+          FB.tries=0;
+          if(FB.err){ FB.err=false; reattach(); }   // pulih setelah gangguan
+          setSync("ok","Tersinkron \u00b7 akun");
+          pushRemote();                             // kirim perubahan saat offline
+        } else {
+          setSync("off","Terputus \u00b7 menyambung ulang\u2026");
+          scheduleRetry();
+        }
+      });
+    }
+    attachIndex();
     attachSession();
+    setTimeout(restoreState,1500);
+  }
+  function attachIndex(){
+    if(!FB.ready||!ROOT) return;
+    if(FB.idxOff){ try{ FB.idxOff(); }catch(e){} }
+    FB.gotIndex=false;
+    FB.idxOff=FB.api.onValue(FB.api.ref(FB.db,ROOT+"/index"), onRemoteIndex, fbFail);
+  }
+  function reattach(){
+    if(MODE!=="user" || !DBM || !ROOT || !FB.db) return;
+    try{ DBM.goOnline(FB.db); }catch(e){}
+    attachIndex();
+    attachSession();
+  }
+  function scheduleRetry(){
+    if(FB.retryT || MODE!=="user") return;
+    var n=FB.tries||0;
+    FB.tries=n+1;
+    FB.retryT=setTimeout(function(){
+      FB.retryT=null;
+      revive();
+    }, Math.min(30000, 2000*Math.pow(2, Math.min(n,4))));
+  }
+  function revive(){
+    if(MODE!=="user" || !AUTH || !AUTH.currentUser) return;
+    setSync("wait","Menyambung ulang\u2026");
+    var done=false;
+    AUTH.currentUser.getIdToken(true)
+      .catch(function(){})
+      .then(function(){ done=true; reattach(); });
+    setTimeout(function(){ if(!done) reattach(); },6000);
   }
 
   function attachSession(){
@@ -1760,8 +1853,10 @@
 
   function onRemoteIndex(snap){
     var v=snap.val();
-    if(!v){ if(!FB.gotIndex){ FB.gotIndex=true; pushIndex(); } return; }
+    if(!v){ if(!FB.gotIndex){ FB.gotIndex=true; pushIndex(); restoreState(); } return; }
+    var first=!FB.gotIndex;
     FB.gotIndex=true;
+    if(first) setTimeout(restoreState,0);
     if(JSON.stringify(v)===JSON.stringify(SESSIONS)) return;
     SESSIONS=v;
     if(!SESSIONS[SID]){                       // sesi aktif dihapus di perangkat lain
@@ -1806,6 +1901,24 @@
     if(changed){ fillInputs(); saveLocal(); render(); }
   }
 
+  function pushState(){
+    if(!FB.ready||!ROOT) return;
+    FB.api.set(FB.api.ref(FB.db,ROOT+"/state"), { sid:SID, ui:uiObj(), at:Date.now() })
+      .catch(function(){});
+  }
+  function restoreState(){
+    if(FB.stateDone || !FB.ready || !ROOT) return;
+    FB.stateDone=true;
+    FB.api.get(FB.api.ref(FB.db,ROOT+"/state")).then(function(sn){
+      var st=sn.val();
+      if(!st){ pushState(); return; }
+      if(st.ui) UIKEYS.forEach(function(k){ if(st.ui[k]!==undefined) S[k]=st.ui[k]; });
+      if(window.__tvApply) window.__tvApply(S.tvSym,S.tvIv);
+      if(st.sid && st.sid!==SID && SESSIONS[st.sid]){ switchSession(st.sid); return; }
+      saveLocal(); fillInputs(); render();
+    }).catch(function(){});
+  }
+
   function pushIndex(){
     if(!FB.ready||!ROOT) return;
     FB.api.set(FB.api.ref(FB.db,ROOT+"/index"), SESSIONS).catch(fbFail);
@@ -1831,7 +1944,7 @@
   function pushRemote(){
     if(!FB.ready||!ROOT) return;
     clearTimeout(pushTimer);
-    pushTimer=setTimeout(function(){ pushIndex(); pushParams(); pushEntries(); }, 400);
+    pushTimer=setTimeout(function(){ pushIndex(); pushParams(); pushEntries(); pushState(); }, 400);
   }
 
   function save(){ saveLocal(); pushRemote(); }
@@ -1853,7 +1966,7 @@
     if(!SESSIONS[id]) return;
     pendingDel=null; clearTimeout(delTimer);
     delete SESSIONS[id];
-    delLocal("ftp:s:"+id+":p"); delLocal("ftp:s:"+id+":e");
+    delLocal(NS+"s:"+id+":p"); delLocal(NS+"s:"+id+":e");
     if(FB.ready){
       try{ FB.api.set(FB.api.ref(FB.db,ROOT+"/sessions/"+id), null).catch(fbFail); }catch(e){}
     }
@@ -1900,6 +2013,30 @@
     saveLocal(); pushRemote(); fillInputs(); $("e-date").value=st; render();
     attachSession();
   }
+  var rnId=null;
+  function openRename(id){
+    id = id || SID;
+    var m=SESSIONS[id]; if(!m) return;
+    rnId=id;
+    $("rn-title").textContent=m.name||"Tanpa nama";
+    $("rn-info").textContent=(m.start? human(m.start)+" \u2013 "+human(m.end||m.start)+" \u00b7 " : "")
+                             +(m.count||0)+" catatan"+(m.status==="ended"?" \u00b7 selesai":"");
+    $("rn-name").value=m.name||"";
+    $("rn-msg").textContent=""; $("rn-msg").className="g-msg";
+    $("rn-sheet").hidden=false;
+    if(window.__icons) window.__icons();
+    setTimeout(function(){ $("rn-name").focus(); $("rn-name").select(); },60);
+  }
+  function closeRename(){ $("rn-sheet").hidden=true; rnId=null; }
+  function saveRename(){
+    if(!rnId || !SESSIONS[rnId]) return closeRename();
+    var v=($("rn-name").value||"").trim();
+    if(!v){ $("rn-msg").textContent="Nama sesi tidak boleh kosong."; $("rn-msg").className="g-msg bad"; return; }
+    SESSIONS[rnId].name=v;
+    closeRename();
+    saveLocal(); pushRemote(); renderSessions();
+  }
+
   function endSession(){
     var m=SESSIONS[SID]; if(!m) return;
     m.status="ended"; m.ended=Date.now();
@@ -1959,6 +2096,7 @@
         +'<small>'+(s.start?human(s.start)+" \u2013 "+human(s.end||s.start)+" \u00b7 "+(s.days||0)+" hari"
               +(s.wkOff?" \u00b7 "+s.wkOff+" libur":"")+" \u00b7 "+(s.count||0)+" catatan":"")+'</small></span>'
         +'<span class="arch-tot '+(t<0?"down":(t>0?"up":""))+'">'+(t>0?"+":"")+money(t)+'</span>'
+        +'<button class="mini" data-rn="'+esc(id)+'" title="Ubah nama">\u270e</button>'
         +(id===SID?'<button class="mini" disabled>Dibuka</button>'
                   :'<button class="mini" data-ses="'+esc(id)+'">Buka</button>')
         +'<button class="mini danger'+(pendingDel===id?" solid-danger":"")+'" data-del="'+esc(id)+'">'
@@ -1967,6 +2105,9 @@
     }).join("");
     $("arch").innerHTML=rows;
     $("arch-sub").textContent=ids.length+" sesi \u00b7 total "+money(totAll);
+    Array.prototype.forEach.call($("arch").querySelectorAll("[data-rn]"),function(b){
+      b.addEventListener("click",function(){ openRename(b.getAttribute("data-rn")); });
+    });
     Array.prototype.forEach.call($("arch").querySelectorAll("[data-ses]"),function(b){
       b.addEventListener("click",function(){ switchSession(b.getAttribute("data-ses")); });
     });
@@ -2772,6 +2913,11 @@
     $("ses-new").addEventListener("click",function(){
       if($("sesform").hidden) openNewForm(model()); else $("sesform").hidden=true;
     });
+    $("ses-rename").addEventListener("click",function(){ openRename(SID); });
+    $("rn-cancel").addEventListener("click",closeRename);
+    $("rn-save").addEventListener("click",saveRename);
+    $("rn-sheet").addEventListener("click",function(ev){ if(ev.target===this) closeRename(); });
+    $("rn-name").addEventListener("keydown",function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); saveRename(); } });
     $("ses-end").addEventListener("click",endSession);
     $("ses-reopen").addEventListener("click",reopenSession);
     $("ses-del").addEventListener("click",function(){
@@ -3229,6 +3375,24 @@
       if(window.__icons) window.__icons();
     }
     function closeSheet(){ sheet.hidden=true; }
+    window.addEventListener("online",function(){ if(MODE==="user") revive(); });
+    document.addEventListener("visibilitychange",function(){
+      if(!document.hidden && MODE==="user" && FB.err) revive();
+    });
+    setInterval(function(){ if(MODE==="user" && FB.err && !FB.retryT) scheduleRetry(); },20000);
+    $("sync").addEventListener("click",function(){ if(MODE==="user") revive(); });
+    $("sync").style.cursor="pointer";
+
+    /* jembatan preferensi grafik pasar */
+    window.__tvPref = {
+      get:function(){ return { sym:S.tvSym, iv:S.tvIv }; },
+      set:function(sym,iv){
+        if(sym) S.tvSym=sym;
+        if(iv)  S.tvIv=iv;
+        save();
+      }
+    };
+
     $("qa-export").addEventListener("click",openSheet);
     $("xp-close").addEventListener("click",closeSheet);
     sheet.addEventListener("click",function(ev){
@@ -3242,7 +3406,7 @@
       else if(k==="daily") exportDaily();
       else exportEntries();
     });
-    document.addEventListener("keydown",function(ev){ if(ev.key==="Escape"){ closeSheet(); closeAcct(); closeMig(); closeImport(); dlClose(); } });
+    document.addEventListener("keydown",function(ev){ if(ev.key==="Escape"){ closeSheet(); closeAcct(); closeMig(); closeImport(); dlClose(); closeRename(); } });
   }
 
   bootAuth();

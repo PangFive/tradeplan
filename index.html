@@ -1490,13 +1490,22 @@
   function isRO(){ return meta().status==="ended"; }
 
   var NS = "ftp:";                       // awalan kunci lokal (per akun)
+  function hasStore(){ return !!(window.storage && window.storage.get); }
+  function lsGet(k){ try{ var v=localStorage.getItem(k); return v===null?null:JSON.parse(v); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
   function getRaw(key){
-    return Promise.resolve().then(function(){ return window.storage.get(key); })
-      .then(function(r){ return (r&&r.value) ? JSON.parse(r.value) : null; })
-      .catch(function(){ return null; });
+    if(hasStore()){
+      return Promise.resolve().then(function(){ return window.storage.get(key); })
+        .then(function(r){ return (r&&r.value) ? JSON.parse(r.value) : null; })
+        .catch(function(){ return lsGet(key); });
+    }
+    return Promise.resolve(lsGet(key));
   }
   function setRaw(key,val){
-    try{ window.storage.set(key, JSON.stringify(val)); }catch(e){}
+    if(hasStore()){
+      try{ window.storage.set(key, JSON.stringify(val)); return; }catch(e){}
+    }
+    lsSet(key,val);
   }
   function getLocal(key){ return getRaw(NS+key); }
   function setLocal(key,val){ setRaw(NS+key, val); }
@@ -1872,9 +1881,13 @@
     if(first) setTimeout(restoreState,0);
     if(JSON.stringify(v)===JSON.stringify(SESSIONS)) return;
     SESSIONS=v;
-    if(!SESSIONS[SID]){                       // sesi aktif dihapus di perangkat lain
-      var ids=sessionIds();
-      if(ids.length){ switchSession(ids[0]); return; }
+    if(!SESSIONS[SID]){                       // sesi aktif belum dikenal di perangkat ini
+      restoreState(function(applied){
+        if(applied) return;                   // server sudah menentukan sesinya
+        var ids=sessionIds();
+        if(ids.length) switchSession(ids[0]);
+      });
+      return;
     }
     saveLocal(); renderSessions();
   }
@@ -1914,25 +1927,32 @@
     if(changed){ fillInputs(); saveLocal(); render(); }
   }
 
-  function pushState(){
+  function pushState(force){
     if(!FB.ready||!ROOT) return;
+    if(!FB.stateDone && !force) return;   // tunggu pemulihan selesai dulu
     FB.api.set(FB.api.ref(FB.db,ROOT+"/state"), { sid:SID, ui:uiObj(), at:STAMP||Date.now() })
       .catch(function(){});
   }
-  function restoreState(){
-    if(FB.stateDone || !FB.ready || !ROOT) return;
-    FB.stateDone=true;
+  function restoreState(cb){
+    function done(applied){ FB.stateDone=true; if(cb) cb(!!applied); }
+    if(FB.stateDone || !FB.ready || !ROOT){ if(cb) cb(false); return; }
     FB.api.get(FB.api.ref(FB.db,ROOT+"/state")).then(function(sn){
       var st=sn.val();
-      if(!st){ pushState(); return; }
+      if(!st){ done(false); pushState(true); return; }
       var fresh = !STAMP;                                  // perangkat baru, belum punya jejak lokal
       var newer = (Number(st.at)||0) > STAMP + 2000;       // perangkat lain mengubahnya belakangan
-      if(!fresh && !newer){ pushState(); return; }         // pilihan lokal yang menang
+      if(!fresh && !newer){ done(false); pushState(true); return; }
       if(st.ui) UIKEYS.forEach(function(k){ if(st.ui[k]!==undefined) S[k]=st.ui[k]; });
       if(window.__tvApply) window.__tvApply(S.tvSym,S.tvIv);
-      if(st.sid && st.sid!==SID && SESSIONS[st.sid]){ switchSession(st.sid); return; }
-      saveLocal(); fillInputs(); render();
-    }).catch(function(){});
+      if(st.sid && SESSIONS[st.sid]){
+        var move = st.sid!==SID;
+        done(true);
+        if(move) switchSession(st.sid);
+        else { saveLocal(); fillInputs(); render(); }
+        return;
+      }
+      done(false); saveLocal(); fillInputs(); render();
+    }).catch(function(){ done(false); });
   }
 
   function pushIndex(){
@@ -1976,7 +1996,10 @@
     delTimer=setTimeout(function(){ pendingDel=null; renderSessions(); },5000);
     renderSessions();
   }
-  function delLocal(key){ try{ window.storage.delete(key); }catch(e){} }
+  function delLocal(key){
+    try{ if(window.storage && window.storage.delete) window.storage.delete(key); }catch(e){}
+    try{ localStorage.removeItem(key); }catch(e){}
+  }
 
   function deleteSession(id){
     if(!SESSIONS[id]) return;

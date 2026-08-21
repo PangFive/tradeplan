@@ -106,15 +106,30 @@
            margin-bottom:16px;flex-wrap:wrap;padding-left:8px}
   .hero-k{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);
           flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pill-select{position:relative;display:inline-flex;align-items:center;background:var(--grad);
-               border-radius:999px;color:#fff;padding:0 30px 0 4px;flex:0 0 auto;max-width:100%;
-               box-shadow:0 10px 20px -12px rgba(92,76,240,.9)}
-  .pill-select > svg{position:absolute;right:11px;pointer-events:none;width:14px;height:14px}
-  select#sessel{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#fff;
-    font-family:var(--sans);font-size:12.5px;font-weight:700;padding:9px 6px 9px 12px;cursor:pointer;
-    max-width:190px;text-overflow:ellipsis}
-  select#sessel option{color:var(--ink)}
-  select#sessel:focus{outline:none}
+  .pill-select{position:relative;display:inline-flex;flex:0 0 auto;max-width:100%}
+  .pill-select select{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+  #ses-btn{display:inline-flex;align-items:center;gap:9px;border:0;cursor:pointer;background:var(--grad);
+    color:#fff;border-radius:999px;padding:9px 14px;font-family:var(--sans);font-size:12.5px;
+    font-weight:700;max-width:215px;box-shadow:0 10px 20px -12px rgba(92,76,240,.9);transition:.16s}
+  #ses-btn:hover{filter:brightness(1.05)}
+  #ses-btn:focus-visible{outline:2px solid var(--iris);outline-offset:2px}
+  #ses-cur{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #ses-btn svg{transition:transform .18s;width:15px;height:15px}
+  .pill-select.open #ses-btn svg{transform:rotate(180deg)}
+  .ses-menu{position:absolute;right:0;top:calc(100% + 9px);z-index:55;min-width:236px;
+    max-width:min(320px,78vw);max-height:290px;overflow:auto;padding:6px;border-radius:20px;
+    background:rgba(255,255,255,.94);border:1px solid var(--edge);
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+    box-shadow:0 26px 48px -20px rgba(43,38,105,.55);animation:fade .16s ease}
+  .ses-menu[hidden]{display:none}
+  .ses-opt{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;
+    background:transparent;cursor:pointer;padding:11px 12px;border-radius:13px;
+    font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink2)}
+  .ses-opt:hover{background:rgba(21,23,43,.05);color:var(--ink)}
+  .ses-opt.on{background:var(--iris-tint);color:var(--iris);font-weight:700}
+  .ses-opt > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ses-opt.on::after{content:"";flex:none;width:6px;height:11px;margin-right:4px;
+    border:solid var(--iris);border-width:0 2px 2px 0;transform:rotate(42deg)}
 
   .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .metric{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);border-radius:var(--r-sm);
@@ -146,7 +161,7 @@
   @media(max-width:480px){
     .hero{padding:20px 17px 18px}
     .hero-k{font-size:9.5px;letter-spacing:.1em}
-    select#sessel{max-width:148px;font-size:12px;padding:9px 4px 9px 11px}
+    #ses-btn{max-width:156px;font-size:12px;padding:9px 12px}
   }
 
   /* ---------- aksi cepat ---------- */
@@ -606,9 +621,12 @@
   <section class="hero" id="sec-top">
     <div class="hero-hd">
       <span class="hero-k">Equity realisasi</span>
-      <span class="pill-select">
-        <select id="sessel" aria-label="Pilih sesi"></select>
-        <i data-lucide="chevron-down"></i>
+      <span class="pill-select" id="ses-pill">
+        <select id="sessel" aria-label="Pilih sesi" tabindex="-1"></select>
+        <button type="button" id="ses-btn" aria-haspopup="listbox" aria-expanded="false">
+          <span id="ses-cur">&mdash;</span><i data-lucide="chevron-down"></i>
+        </button>
+        <div class="ses-menu" id="ses-menu" role="listbox" hidden></div>
       </span>
     </div>
     <div class="metrics" id="metrics"></div>
@@ -1011,6 +1029,60 @@
   };
   if(window.lucide){ try{ window.lucide.createIcons(); }catch(e){} }
   else window.addEventListener("load",function(){ window.__icons(); });
+
+  /* dropdown sesi: select bawaan disembunyikan, UI kustom yang tampil */
+  (function(){
+    var sel=document.getElementById("sessel"), pill=document.getElementById("ses-pill"),
+        btn=document.getElementById("ses-btn"), cur=document.getElementById("ses-cur"),
+        menu=document.getElementById("ses-menu");
+    if(!sel||!btn||!menu) return;
+    function label(){
+      var o=sel.options[sel.selectedIndex];
+      cur.textContent = o ? o.textContent : "\u2014";
+    }
+    function build(){
+      menu.innerHTML="";
+      Array.prototype.forEach.call(sel.options,function(o,i){
+        var b=document.createElement("button");
+        b.type="button";
+        b.className="ses-opt"+(i===sel.selectedIndex?" on":"");
+        b.setAttribute("role","option");
+        var sp=document.createElement("span");
+        sp.textContent=o.textContent;
+        b.appendChild(sp);
+        b.addEventListener("click",function(){
+          close();
+          if(sel.value!==o.value){
+            sel.value=o.value;
+            sel.dispatchEvent(new Event("change",{bubbles:true}));
+          }
+          label();
+        });
+        menu.appendChild(b);
+      });
+    }
+    function open(){
+      if(!sel.options.length) return;
+      build(); menu.hidden=false; pill.classList.add("open");
+      btn.setAttribute("aria-expanded","true");
+    }
+    function close(){
+      menu.hidden=true; pill.classList.remove("open");
+      btn.setAttribute("aria-expanded","false");
+    }
+    btn.addEventListener("click",function(ev){
+      ev.stopPropagation();
+      if(menu.hidden) open(); else close();
+    });
+    document.addEventListener("click",function(ev){ if(!pill.contains(ev.target)) close(); });
+    document.addEventListener("keydown",function(ev){ if(ev.key==="Escape") close(); });
+    sel.addEventListener("change",label);
+    try{
+      new MutationObserver(function(){ label(); if(!menu.hidden) build(); })
+        .observe(sel,{childList:true,subtree:true,attributes:true});
+    }catch(e){}
+    label();
+  })();
 
   function goTo(id){
     var el=document.getElementById(id);

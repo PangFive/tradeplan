@@ -1221,6 +1221,7 @@
     var host=document.getElementById("tv-chart");
     if(!host) return;
     var sym="BYBIT:SOLUSDT.P", iv="60", ready=false, busy=false;
+    var prefReady=false, drawn=false, wantBoot=false;
 
     function marks(){
       press(document.getElementById("tv-syms"), sym, "data-tvs");
@@ -1236,8 +1237,10 @@
       var ch=false;
       if(ns && ns!==sym){ sym=ns; ch=true; }
       if(ni && ni!==iv){ iv=ni; ch=true; }
+      prefReady=true;
       marks();
-      if(ch && ready) draw();
+      if(ch && ready && drawn) draw();      // gambar ulang kalau grafik sudah terlanjur tampil
+      else if(wantBoot){ wantBoot=false; boot(); }
     };
 
     function draw(){
@@ -1245,7 +1248,7 @@
         host.innerHTML='<div class="tv-fb">Grafik TradingView tidak dapat dimuat.<br>Periksa koneksi, lalu muat ulang halaman.</div>';
         return;
       }
-      host.innerHTML="";
+      host.innerHTML=""; drawn=true;
       try{
         new window.TradingView.widget({
           autosize:true, symbol:sym, interval:iv, timezone:"Asia/Jakarta",
@@ -1258,6 +1261,11 @@
       }
     }
     function boot(){
+      if(!prefReady){                        // tunggu pair tersimpan dipulihkan dulu
+        wantBoot=true;
+        host.innerHTML='<div class="tv-fb">Memuat grafik\u2026</div>';
+        return;
+      }
       if(ready){ draw(); return; }
       if(busy) return;
       busy=true;
@@ -1304,11 +1312,15 @@
         var p=window.__tvPref.get();
         if(p && p.sym) sym=p.sym;
         if(p && p.iv)  iv=p.iv;
-        marks();
+        prefReady=true; marks();
+        if(wantBoot){ wantBoot=false; boot(); }
+        else if(drawn) draw();
         return;
       }
-      if(n>0) setTimeout(function(){ waitPref(n-1); },300);
-    })(20);
+      if(n>0){ setTimeout(function(){ waitPref(n-1); },250); return; }
+      prefReady=true;                        // menyerah menunggu, pakai bawaan
+      if(wantBoot){ wantBoot=false; boot(); }
+    })(24);
 
     var card=document.getElementById("sec-tv");
     if(window.IntersectionObserver){

@@ -1590,7 +1590,7 @@
   var ROOT = null;   // diisi "users/<uid>" setelah login
   var SYNC = ["price","range","trades","lev","pct","kurs","cost","modal","start","end","weekend","wkTrade","entryL","entryS","levL","mmr"];
   var FB = { db:null, api:null, ready:false, gotIndex:false, gotP:false, gotE:false, unsub:[],
-             idxOff:null, infoOn:false, err:false, tries:0, retryT:null, stateDone:false };
+             idxOff:null, infoOn:false, err:false, online:false, tries:0, retryT:null, stateDone:false };
 
   function setSync(state,text){
     var el=$("sync"); if(!el) return;
@@ -1797,11 +1797,13 @@
         var el=$("sync");
         if(el && AUTH && AUTH.currentUser) el.title="Masuk sebagai "+AUTH.currentUser.email+" \u2014 klik untuk sambung ulang";
         if(s.val()){
-          FB.tries=0;
+          FB.online=true; FB.tries=0;
+          clearTimeout(FB.retryT); FB.retryT=null;  // batalkan percobaan yang tertunda
           if(FB.err){ FB.err=false; reattach(); }   // pulih setelah gangguan
           setSync("ok","Tersinkron \u00b7 akun");
           pushRemote();                             // kirim perubahan saat offline
         } else {
+          FB.online=false;
           setSync("off","Terputus \u00b7 menyambung ulang\u2026");
           scheduleRetry();
         }
@@ -1825,6 +1827,7 @@
   }
   function scheduleRetry(){
     if(FB.retryT || MODE!=="user") return;
+    if(FB.online && !FB.err) return;               // sudah tersambung, tidak perlu
     var n=FB.tries||0;
     FB.tries=n+1;
     FB.retryT=setTimeout(function(){
@@ -1834,12 +1837,20 @@
   }
   function revive(){
     if(MODE!=="user" || !AUTH || !AUTH.currentUser) return;
+    if(FB.online && !FB.err){ setSync("ok","Tersinkron \u00b7 akun"); return; }
     setSync("wait","Menyambung ulang\u2026");
     var done=false;
     AUTH.currentUser.getIdToken(true)
       .catch(function(){})
-      .then(function(){ done=true; reattach(); });
-    setTimeout(function(){ if(!done) reattach(); },6000);
+      .then(function(){ done=true; reattach(); settle(); });
+    setTimeout(function(){ if(!done){ reattach(); settle(); } },6000);
+  }
+  function settle(){
+    setTimeout(function(){
+      if(MODE!=="user") return;
+      if(FB.online && !FB.err) setSync("ok","Tersinkron \u00b7 akun");
+      else if(!FB.online) setSync("off","Terputus \u00b7 menyambung ulang\u2026");
+    },1800);
   }
 
   function attachSession(){

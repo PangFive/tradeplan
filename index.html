@@ -165,18 +165,19 @@
   }
 
   /* ---------- aksi cepat ---------- */
-  .qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+  .qa{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 18px}
   .qa button{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r-sm);
              backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow);
-             padding:13px 8px 11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;
-             gap:8px;font-family:var(--sans);font-size:11.5px;font-weight:600;color:var(--ink2);
-             transition:.16s}
+             padding:13px 5px 11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;
+             gap:8px;font-family:var(--sans);font-size:11px;font-weight:600;color:var(--ink2);
+             transition:.16s;min-width:0}
   .qa button:hover{transform:translateY(-2px);color:var(--ink)}
   .qa .qi{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;font-size:18px}
   .qa .v{background:var(--iris-tint);color:var(--iris)}
   .qa .g{background:var(--jade-tint);color:var(--jade)}
   .qa .o{background:var(--ochre-tint);color:var(--ochre)}
   .qa .b{background:#E1EEFF;color:#2D74D6}
+  .qa .p{background:#FBE4F3;color:#C43C93}
 
   /* ---------- sesi ---------- */
   .sesrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px 18px}
@@ -578,6 +579,35 @@
   .mig-it .mtag.new{background:var(--jade-tint);color:#0a7d52}
   .mig-it .mtag.old{background:rgba(21,23,43,.07);color:var(--ink3)}
 
+  /* ---------- kalkulator ---------- */
+  .cl-bd{max-width:352px}
+  .cl-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .cl-disp{background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);border-radius:18px;
+           padding:14px 16px;margin-bottom:14px;text-align:right;overflow:hidden;
+           box-shadow:inset 0 2px 5px rgba(21,23,43,.05)}
+  .cl-expr{font-family:var(--mono);font-size:12px;color:var(--ink3);min-height:17px;
+           white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl-out{font-family:var(--sans);font-size:clamp(28px,8vw,36px);font-weight:800;letter-spacing:-.035em;
+          color:var(--ink);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+          font-variant-numeric:tabular-nums;margin-top:2px}
+  .cl-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .cl-pad .k{border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.86);border-radius:16px;
+             padding:0;height:52px;cursor:pointer;font-family:var(--sans);font-size:18px;font-weight:700;
+             color:var(--ink);display:grid;place-items:center;transition:.12s;
+             box-shadow:0 5px 12px -7px rgba(43,38,105,.4)}
+  .cl-pad .k:hover{transform:translateY(-1px);filter:brightness(1.04)}
+  .cl-pad .k:active{transform:translateY(1px);box-shadow:none}
+  .cl-pad .fn{background:rgba(21,23,43,.055);border-color:transparent;color:var(--ink2);font-size:15px;
+              box-shadow:none}
+  .cl-pad [data-k="AC"]{color:var(--brick);background:var(--brick-tint)}
+  .cl-pad .op{background:var(--iris-tint);border-color:transparent;color:var(--iris);font-size:19px}
+  .cl-pad .op.armed{background:var(--grad);color:#fff}
+  .cl-pad .eq{background:var(--grad);border-color:transparent;color:#fff;
+              box-shadow:0 10px 18px -10px rgba(92,76,240,.95)}
+  .cl-foot{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;padding-top:13px;
+           border-top:1px solid var(--line2)}
+  .cl-foot .g-link{display:inline-flex;align-items:center;gap:6px}
+
   /* ---------- panel ekspor ---------- */
   .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
          padding:18px;background:rgba(21,23,43,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -655,6 +685,7 @@
     <button id="qa-cal" title="Buka kalender"><span class="qi g"><i data-lucide="calendar-days"></i></span>Kalender</button>
     <button id="qa-chart" title="Lihat kurva equity"><span class="qi o"><i data-lucide="line-chart"></i></span>Kurva</button>
     <button id="qa-export" title="Unduh CSV catatan"><span class="qi b"><i data-lucide="download"></i></span>Ekspor</button>
+    <button id="qa-calc" title="Kalkulator"><span class="qi p"><i data-lucide="calculator"></i></span>Hitung</button>
   </nav>
 
   <section class="card" id="sec-ses">
@@ -951,6 +982,46 @@
   </div>
 </div>
 
+<div class="sheet" id="cl-sheet" hidden>
+  <div class="sheet-bd cl-bd" role="dialog" aria-modal="true" aria-label="Kalkulator">
+    <div class="cl-top">
+      <div class="ac-lab" style="margin:0">Kalkulator</div>
+      <button class="sheet-x" id="cl-x" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="cl-disp">
+      <div class="cl-expr" id="cl-expr">&nbsp;</div>
+      <div class="cl-out" id="cl-out">0</div>
+    </div>
+    <div class="cl-pad" id="cl-pad">
+      <button class="k fn" data-k="AC">AC</button>
+      <button class="k fn" data-k="DEL" aria-label="Hapus satu"><i data-lucide="delete"></i></button>
+      <button class="k fn" data-k="%">%</button>
+      <button class="k op" data-k="/">&divide;</button>
+      <button class="k" data-k="7">7</button>
+      <button class="k" data-k="8">8</button>
+      <button class="k" data-k="9">9</button>
+      <button class="k op" data-k="*">&times;</button>
+      <button class="k" data-k="4">4</button>
+      <button class="k" data-k="5">5</button>
+      <button class="k" data-k="6">6</button>
+      <button class="k op" data-k="-">&minus;</button>
+      <button class="k" data-k="1">1</button>
+      <button class="k" data-k="2">2</button>
+      <button class="k" data-k="3">3</button>
+      <button class="k op" data-k="+">+</button>
+      <button class="k" data-k="NEG">&plusmn;</button>
+      <button class="k" data-k="0">0</button>
+      <button class="k" data-k=".">,</button>
+      <button class="k eq" data-k="=">=</button>
+    </div>
+    <div class="cl-foot">
+      <button class="g-link" id="cl-send"><i data-lucide="corner-down-left"></i> Kirim ke Profit / rugi</button>
+      <button class="g-link mut" id="cl-copy"><i data-lucide="copy"></i> Salin</button>
+    </div>
+    <div class="g-msg" id="cl-msg"></div>
+  </div>
+</div>
+
 <div class="sheet" id="dl-sheet" hidden>
   <div class="sheet-bd" role="dialog" aria-modal="true" aria-labelledby="dl-name">
     <div class="ac-lab">Simpan berkas</div>
@@ -1199,6 +1270,119 @@
       },{rootMargin:"300px"});
       io.observe(card);
     } else boot();
+  })();
+
+  /* kalkulator */
+  (function(){
+    var sheet=document.getElementById("cl-sheet");
+    if(!sheet) return;
+    var out=document.getElementById("cl-out"), expr=document.getElementById("cl-expr"),
+        pad=document.getElementById("cl-pad"), msg=document.getElementById("cl-msg");
+    var cur="0", acc=null, op=null, fresh=true;
+
+    function fmt(v){
+      if(v==="" || v==null) return "0";
+      var neg = String(v).charAt(0)==="-", str=String(v).replace("-",""),
+          p=str.split("."), ip=p[0]||"0";
+      ip=ip.replace(/\B(?=(\d{3})+(?!\d))/g,".");
+      return (neg?"\u2212":"")+ip+(p.length>1?","+p[1]:"");
+    }
+    function show(){
+      out.textContent=fmt(cur);
+      var sign={"+":"+","-":"\u2212","*":"\u00d7","/":"\u00f7"};
+      expr.innerHTML = op!==null ? fmt(String(acc))+" "+sign[op] : "&nbsp;";
+      Array.prototype.forEach.call(pad.querySelectorAll(".op"),function(b){
+        if(op!==null && fresh && b.getAttribute("data-k")===op) b.classList.add("armed");
+        else b.classList.remove("armed");
+      });
+      msg.textContent="";
+    }
+    function calc(a,b,o){
+      if(o==="+") return a+b;
+      if(o==="-") return a-b;
+      if(o==="*") return a*b;
+      if(o==="/") return b===0 ? NaN : a/b;
+      return b;
+    }
+    function round(n){
+      if(!isFinite(n)) return NaN;
+      return Math.round(n*1e10)/1e10;
+    }
+    function press(k){
+      if(/^[0-9]$/.test(k)){
+        cur = fresh ? k : (cur==="0" ? k : cur+k);
+        fresh=false;
+      } else if(k==="."){
+        if(fresh){ cur="0."; fresh=false; }
+        else if(cur.indexOf(".")<0) cur+=".";
+      } else if(k==="AC"){
+        cur="0"; acc=null; op=null; fresh=true;
+      } else if(k==="DEL"){
+        if(fresh){ cur="0"; }
+        else { cur=cur.slice(0,-1); if(cur===""||cur==="-") cur="0"; }
+      } else if(k==="NEG"){
+        cur = cur.charAt(0)==="-" ? cur.slice(1) : (cur==="0" ? cur : "-"+cur);
+      } else if(k==="%"){
+        cur=String(round(parseFloat(cur)/100)); fresh=false;
+      } else if(k==="+"||k==="-"||k==="*"||k==="/"){
+        if(op!==null && !fresh){
+          var r=round(calc(acc,parseFloat(cur),op));
+          if(!isFinite(r)){ cur="0"; acc=null; op=null; fresh=true; show();
+                            msg.textContent="Tidak bisa dibagi nol."; msg.className="g-msg bad"; return; }
+          acc=r; cur=String(r);
+        } else acc=parseFloat(cur);
+        op=k; fresh=true;
+      } else if(k==="="){
+        if(op!==null){
+          var v=round(calc(acc,parseFloat(cur),op));
+          if(!isFinite(v)){ cur="0"; acc=null; op=null; fresh=true; show();
+                            msg.textContent="Tidak bisa dibagi nol."; msg.className="g-msg bad"; return; }
+          cur=String(v); acc=null; op=null; fresh=true;
+        }
+      }
+      show();
+    }
+    pad.addEventListener("click",function(ev){
+      var b=ev.target.closest("[data-k]"); if(!b) return;
+      press(b.getAttribute("data-k"));
+    });
+    function open(){ sheet.hidden=false; show(); if(window.__icons) window.__icons(); }
+    function close(){ sheet.hidden=true; }
+    document.getElementById("qa-calc").addEventListener("click",open);
+    document.getElementById("cl-x").addEventListener("click",close);
+    sheet.addEventListener("click",function(ev){ if(ev.target===sheet) close(); });
+    document.addEventListener("keydown",function(ev){
+      if(sheet.hidden) return;
+      var k=ev.key;
+      if(k==="Escape"){ close(); return; }
+      if(/^[0-9]$/.test(k)) press(k);
+      else if(k==="."||k===",") press(".");
+      else if(k==="+"||k==="-"||k==="*"||k==="/") press(k);
+      else if(k==="Enter"||k==="=") press("=");
+      else if(k==="Backspace") press("DEL");
+      else if(k==="Escape"||k==="Delete") press("AC");
+      else if(k==="%") press("%");
+      else return;
+      ev.preventDefault();
+    });
+    document.getElementById("cl-send").addEventListener("click",function(){
+      var amt=document.getElementById("e-amt");
+      if(!amt || amt.disabled){
+        msg.textContent="Kolom profit sedang terkunci (sesi diakhiri)."; msg.className="g-msg bad"; return;
+      }
+      amt.value=String(parseFloat(cur)||0);
+      amt.dispatchEvent(new Event("input",{bubbles:true}));
+      close();
+      document.getElementById("sec-log").scrollIntoView({behavior:"smooth",block:"start"});
+      setTimeout(function(){ amt.focus({preventScroll:true}); },420);
+    });
+    document.getElementById("cl-copy").addEventListener("click",function(){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(cur).then(function(){
+          msg.textContent="Hasil disalin."; msg.className="g-msg";
+        }).catch(function(){ msg.textContent="Gagal menyalin."; msg.className="g-msg bad"; });
+      } else { msg.textContent="Papan klip tidak tersedia."; msg.className="g-msg bad"; }
+    });
   })();
 
   function goTo(id){

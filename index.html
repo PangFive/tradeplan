@@ -1485,6 +1485,7 @@
   }
   function paramsObj(){ var o={}; SYNC.forEach(function(k){ o[k]=S[k]; }); return o; }
   function uiObj(){ var o={}; UIKEYS.forEach(function(k){ o[k]=S[k]; }); return o; }
+  var STAMP = 0;   // kapan pilihan sesi/preferensi terakhir diubah di perangkat ini
   function meta(){ return SESSIONS[SID] || {}; }
   function isRO(){ return meta().status==="ended"; }
 
@@ -1527,7 +1528,7 @@
 
   function load(){
     return getLocal("index").then(function(idx){
-      if(idx && idx.sessions && idx.sid){ SESSIONS=idx.sessions; SID=idx.sid; }
+      if(idx && idx.sessions && idx.sid){ SESSIONS=idx.sessions; SID=idx.sid; STAMP=idx.at||0; }
       return getLocal("ui");
     }).then(function(ui){
       if(ui) UIKEYS.forEach(function(k){ if(ui[k]!==undefined) S[k]=ui[k]; });
@@ -1568,7 +1569,8 @@
 
   function saveLocal(){
     stampMeta();
-    setLocal("index",{ sid:SID, sessions:SESSIONS });
+    STAMP=Date.now();
+    setLocal("index",{ sid:SID, sessions:SESSIONS, at:STAMP });
     setLocal("ui", uiObj());
     if(SID){
       setLocal("s:"+SID+":p", paramsObj());
@@ -1914,7 +1916,7 @@
 
   function pushState(){
     if(!FB.ready||!ROOT) return;
-    FB.api.set(FB.api.ref(FB.db,ROOT+"/state"), { sid:SID, ui:uiObj(), at:Date.now() })
+    FB.api.set(FB.api.ref(FB.db,ROOT+"/state"), { sid:SID, ui:uiObj(), at:STAMP||Date.now() })
       .catch(function(){});
   }
   function restoreState(){
@@ -1923,6 +1925,9 @@
     FB.api.get(FB.api.ref(FB.db,ROOT+"/state")).then(function(sn){
       var st=sn.val();
       if(!st){ pushState(); return; }
+      var fresh = !STAMP;                                  // perangkat baru, belum punya jejak lokal
+      var newer = (Number(st.at)||0) > STAMP + 2000;       // perangkat lain mengubahnya belakangan
+      if(!fresh && !newer){ pushState(); return; }         // pilihan lokal yang menang
       if(st.ui) UIKEYS.forEach(function(k){ if(st.ui[k]!==undefined) S[k]=st.ui[k]; });
       if(window.__tvApply) window.__tvApply(S.tvSym,S.tvIv);
       if(st.sid && st.sid!==SID && SESSIONS[st.sid]){ switchSession(st.sid); return; }
@@ -2006,7 +2011,7 @@
     SID=id; S.openDay=null; S.editId=null; ENTRIES=[];
     loadSessionLocal(id).then(function(){
       saveLocal(); fillInputs(); $("e-date").value=S.start; render();
-      attachSession();
+      attachSession(); pushState();
     });
   }
   function createSession(){

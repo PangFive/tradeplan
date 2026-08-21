@@ -1,0 +1,2879 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EFEDFF">
+<title>Forecast Trading Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+<style>
+  :root{
+    /* palet lama tetap dipakai nama variabelnya supaya skrip render tidak berubah */
+    --paper:#F1F0FC; --card:rgba(255,255,255,.72);
+    --ink:#15172B; --ink2:#5C6180; --ink3:#9296B4;
+    --line:#E1E2F3; --line2:rgba(21,23,43,.07);
+    --jade:#0EA36B; --jade-tint:#DEF5EA;
+    --brick:#E5484D; --brick-tint:#FCE4E5;
+    --ochre:#D98A0B; --ochre-tint:#FDF1DC;
+    --iris:#5B4BF0; --iris-2:#9C6BFF; --iris-tint:#E9E6FF;
+    --grad:linear-gradient(135deg,#6C5CF5 0%,#9B6BFF 100%);
+    --r:24px; --r-sm:16px; --r-xs:12px;
+    --glass:rgba(255,255,255,.72);
+    --glass-2:rgba(255,255,255,.5);
+    --edge:rgba(255,255,255,.85);
+    --shadow:0 18px 40px -22px rgba(43,38,105,.42), 0 2px 6px rgba(43,38,105,.05);
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+    --cond:"Plus Jakarta Sans",system-ui,sans-serif;
+    --sans:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--sans);color:var(--ink);font-size:14px;line-height:1.5;
+    background:#F3F2FD;-webkit-font-smoothing:antialiased;
+    padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- latar: gradien lembut + blob ---------- */
+  .bg{position:fixed;inset:0;z-index:-1;overflow:hidden;
+      background:linear-gradient(170deg,#EDEBFF 0%,#F7F6FF 34%,#FFF6F2 68%,#EFF1FF 100%)}
+  .bg span{position:absolute;border-radius:50%;filter:blur(80px);opacity:.55}
+  .bg .b1{width:46vw;height:46vw;left:-12vw;top:-14vw;background:#B9AEFF}
+  .bg .b2{width:38vw;height:38vw;right:-10vw;top:16vh;background:#FFC9B0}
+  .bg .b3{width:42vw;height:42vw;left:22vw;bottom:-20vw;background:#A9D8FF}
+
+  .shell{max-width:1160px;margin:0 auto;padding:22px 16px 40px}
+
+  svg.lucide{width:1.15em;height:1.15em;stroke-width:2;flex:none;vertical-align:-.18em}
+
+  /* ---------- topbar ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .me{display:flex;align-items:center;gap:11px;min-width:0}
+  .avatar{width:44px;height:44px;border-radius:16px;background:var(--grad);color:#fff;flex:none;
+          display:grid;place-items:center;font-size:20px;
+          box-shadow:0 10px 22px -10px rgba(92,76,240,.85)}
+  .me-t{min-width:0}
+  .me-t .hi{display:block;font-size:11.5px;color:var(--ink2);font-weight:500}
+  .me-t strong{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .tools{display:flex;align-items:center;gap:9px}
+  .icon-btn{position:relative;width:40px;height:40px;border-radius:14px;border:1px solid var(--edge);
+            background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+            color:var(--ink2);font-size:18px;display:grid;place-items:center;cursor:pointer;
+            box-shadow:var(--shadow);transition:.16s}
+  .icon-btn:hover{color:var(--iris);transform:translateY(-1px)}
+  .icon-btn em{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;
+               background:var(--iris);box-shadow:0 0 0 2px #fff}
+
+  .sync{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--edge);background:var(--glass);
+        backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+        border-radius:999px;padding:7px 13px;font-family:var(--mono);font-size:10.5px;
+        color:var(--ink2);box-shadow:var(--shadow)}
+  .sync i{width:7px;height:7px;border-radius:50%;background:var(--ink3);flex:none}
+  .sync.ok i{background:var(--jade);box-shadow:0 0 0 3px rgba(14,163,107,.18)}
+  .sync.wait i{background:var(--ochre);animation:pulse 1.2s ease-in-out infinite}
+  .sync.off i,.sync.err i{background:var(--brick)}
+  .sync.err{background:rgba(252,228,229,.9);color:#A32C30}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  @media(max-width:600px){.sync span{display:none}.sync{padding:9px}}
+
+  /* ---------- kartu kaca ---------- */
+  .card,.hero{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);
+        backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);
+        box-shadow:var(--shadow)}
+  .card + .card{margin-top:18px}
+  .shell > .card,.shell > .grid{margin-bottom:18px}
+  .shell > .grid:last-child{margin-bottom:0}
+  .card-hd{padding:15px 18px 13px;display:flex;justify-content:space-between;align-items:center;
+           gap:10px;flex-wrap:wrap}
+  .hd-l{display:flex;align-items:center;gap:10px;min-width:0}
+  .hd-ic{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none;
+         font-size:16px;background:var(--iris-tint);color:var(--iris)}
+  .hd-ic.g{background:var(--jade-tint);color:var(--jade)}
+  .hd-ic.o{background:var(--ochre-tint);color:var(--ochre)}
+  .hd-ic.r{background:var(--brick-tint);color:var(--brick)}
+  .card-hd h2{font-size:13.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink);margin:0}
+  .card-bd{padding:4px 18px 18px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:22px 20px 20px;margin-bottom:18px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;
+               border-radius:50%;background:radial-gradient(circle,rgba(155,107,255,.28),transparent 70%);
+               pointer-events:none}
+  .hero-hd{display:flex;align-items:center;justify-content:space-between;gap:10px 12px;
+           margin-bottom:16px;flex-wrap:wrap;padding-left:8px}
+  .hero-k{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);
+          flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pill-select{position:relative;display:inline-flex;align-items:center;background:var(--grad);
+               border-radius:999px;color:#fff;padding:0 30px 0 4px;flex:0 0 auto;max-width:100%;
+               box-shadow:0 10px 20px -12px rgba(92,76,240,.9)}
+  .pill-select > svg{position:absolute;right:11px;pointer-events:none;width:14px;height:14px}
+  select#sessel{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#fff;
+    font-family:var(--sans);font-size:12.5px;font-weight:700;padding:9px 6px 9px 12px;cursor:pointer;
+    max-width:190px;text-overflow:ellipsis}
+  select#sessel option{color:var(--ink)}
+  select#sessel:focus{outline:none}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .metric{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);border-radius:var(--r-sm);
+          padding:14px 15px;min-width:0;position:relative;box-shadow:0 6px 14px -8px rgba(43,38,105,.28), inset 0 1px 0 rgba(255,255,255,.9)}
+  .metric .mi{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;
+              background:var(--iris-tint);color:var(--iris);font-size:15px;margin-bottom:9px}
+  .metric .k{font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
+             color:var(--ink3);margin-bottom:4px}
+  .metric .v{font-family:var(--mono);font-size:clamp(15px,2vw,19px);font-weight:600;letter-spacing:-.03em;
+             font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .metric:nth-child(3) .mi{background:var(--jade-tint);color:var(--jade)}
+  .metric:nth-child(4) .mi{background:var(--ochre-tint);color:var(--ochre)}
+  .metric .n{font-size:11px;color:var(--ink3);margin-top:3px;overflow-wrap:anywhere;line-height:1.4}
+  .metric.hero{grid-column:1/-1;background:transparent;border:0;box-shadow:none;padding:8px 4px 18px 10px}
+  .metric.hero .k{display:none}
+  .metric.hero .v{font-family:var(--sans);font-size:clamp(38px,9vw,58px);font-weight:800;
+                  letter-spacing:-.045em;line-height:1;color:var(--ink)}
+  .metric.hero .v .bc{font-size:.45em;font-weight:700;color:var(--ink2);letter-spacing:-.02em}
+  .metric.hero .v.up,.metric.hero .v.down{color:var(--ink)}
+  .hero-row{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:12px}
+  .hero-row .n{order:-1;margin:0;font-size:11.5px;color:var(--ink2);line-height:1.45;padding-left:2px}
+  .delta{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;
+         font-size:11.5px;font-weight:700;font-family:var(--mono);letter-spacing:-.02em}
+  .delta.up{background:var(--jade-tint);color:#0a7d52}
+  .delta.down{background:var(--brick-tint);color:#B93338}
+  .hero-ft{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px;
+           padding-top:12px;border-top:1px solid var(--line2)}
+  @media(max-width:640px){.metrics{grid-template-columns:1fr 1fr}.metric:nth-child(4){grid-column:1/-1}}
+  @media(max-width:480px){
+    .hero{padding:20px 17px 18px}
+    .hero-k{font-size:9.5px;letter-spacing:.1em}
+    select#sessel{max-width:148px;font-size:12px;padding:9px 4px 9px 11px}
+  }
+
+  /* ---------- aksi cepat ---------- */
+  .qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+  .qa button{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r-sm);
+             backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--shadow);
+             padding:13px 8px 11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;
+             gap:8px;font-family:var(--sans);font-size:11.5px;font-weight:600;color:var(--ink2);
+             transition:.16s}
+  .qa button:hover{transform:translateY(-2px);color:var(--ink)}
+  .qa .qi{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;font-size:18px}
+  .qa .v{background:var(--iris-tint);color:var(--iris)}
+  .qa .g{background:var(--jade-tint);color:var(--jade)}
+  .qa .o{background:var(--ochre-tint);color:var(--ochre)}
+  .qa .b{background:#E1EEFF;color:#2D74D6}
+
+  /* ---------- sesi ---------- */
+  .sesrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px 18px}
+  .sesmeta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+  .seslab{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+  .sesbadge{font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;
+            border-radius:999px;padding:4px 10px;background:var(--jade-tint);color:#0a7d52}
+  .sesbadge.ended{background:rgba(21,23,43,.06);color:var(--ink2)}
+  .sesinfo{font-family:var(--mono);font-size:11px;color:var(--ink3);min-width:0;overflow-wrap:anywhere}
+  .sesacts{display:flex;gap:7px;flex-wrap:wrap}
+  .sesform{padding:14px 18px 18px;border-top:1px solid var(--line2)}
+  .fgrid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+  @media(max-width:760px){.fgrid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .sesform-act{display:flex;align-items:center;gap:9px;margin-top:14px;flex-wrap:wrap}
+  .ns-hint{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+  .robanner{padding:12px 18px;background:rgba(253,241,220,.75);border-top:1px solid rgba(217,138,11,.2);
+            font-size:12.5px;color:#7C5608;border-radius:0 0 var(--r) var(--r)}
+  .arch-item{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line2)}
+  .arch-item:last-child{border-bottom:0}
+  .arch-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+  .arch-nm small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink3);font-weight:400}
+  .arch-tot{font-family:var(--mono);font-size:12.5px;font-weight:600;min-width:100px;text-align:right;flex:0 0 auto}
+
+  /* ---------- layout utama ---------- */
+  .grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+  @media(max-width:960px){.grid{grid-template-columns:1fr}}
+  .card,.card-bd,.field,.grid > div{min-width:0}
+
+  /* ---------- form ---------- */
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .field.full{grid-column:1/-1}
+  .field label,.field .lab2{display:block;font-size:11px;color:var(--ink2);font-weight:600;margin-bottom:5px}
+  .in{position:relative}
+  .in .unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);
+            font-family:var(--mono);font-size:10.5px;color:var(--ink3);pointer-events:none}
+  textarea#e-note{width:100%;font-family:var(--sans);font-size:13px;line-height:1.5;padding:10px 12px;
+    border:1px solid rgba(255,255,255,.9);border-radius:var(--r-xs);background:rgba(255,255,255,.72);
+    color:var(--ink);transition:.15s;box-shadow:inset 0 1px 2px rgba(21,23,43,.04);
+    resize:vertical;min-height:74px}
+  textarea#e-note:focus{outline:none;border-color:rgba(91,75,240,.55);background:#fff;
+    box-shadow:0 0 0 4px rgba(91,75,240,.13)}
+  textarea#e-note:disabled{background:rgba(21,23,43,.045);color:var(--ink3);cursor:not-allowed}
+  input[type=number],input[type=date],input[type=text],input[type=password],input[type=email]{
+    width:100%;font-family:var(--mono);font-size:13px;font-weight:500;padding:10px 12px;
+    border:1px solid rgba(255,255,255,.9);border-radius:var(--r-xs);background:rgba(255,255,255,.72);
+    color:var(--ink);transition:.15s;box-shadow:inset 0 1px 2px rgba(21,23,43,.04)}
+  input.pad{padding-right:44px}
+  input:focus{outline:none;border-color:rgba(91,75,240,.55);background:#fff;
+              box-shadow:0 0 0 4px rgba(91,75,240,.13)}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input[type=number]{-moz-appearance:textfield}
+  input[readonly]{background:rgba(21,23,43,.045);color:var(--ink2);cursor:default;box-shadow:none}
+  input[readonly]:focus{border-color:rgba(255,255,255,.9);box-shadow:none;background:rgba(21,23,43,.045)}
+  input:disabled{background:rgba(21,23,43,.045);color:var(--ink3);cursor:not-allowed}
+  .hint{font-family:var(--mono);font-size:10.5px;color:var(--jade);margin-top:5px;letter-spacing:-.01em}
+  .hint.mut{color:var(--ink3)}
+
+  .derived{margin-top:16px;padding-top:15px;border-top:1px solid var(--line2);display:grid;gap:14px}
+  .dband{display:grid;grid-template-columns:1fr;gap:8px}
+  .dlab{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);
+        line-height:1.35}
+  .dcells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .dcell{background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);border-radius:var(--r-xs);
+         padding:10px 11px;min-width:0;box-shadow:0 6px 14px -8px rgba(43,38,105,.28), inset 0 1px 0 rgba(255,255,255,.9)}
+  .dcell .dk{display:block;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+             color:var(--ink3);margin-bottom:3px;line-height:1.3}
+  .dcell b{display:block;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink);
+           letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;
+           overflow:hidden;text-overflow:ellipsis}
+  .dcell.key{display:block;background:var(--iris-tint);border-color:rgba(91,75,240,.2);box-shadow:0 8px 16px -9px rgba(91,75,240,.45), inset 0 1px 0 rgba(255,255,255,.8)}
+  .dcell.key .dk{color:var(--iris)}
+  .dcell.key b{color:var(--iris);font-size:14px}
+  
+
+  /* ---------- tombol ---------- */
+  button.btn{font-family:var(--sans);font-size:12.5px;font-weight:700;letter-spacing:.01em;
+    padding:11px 20px;border:0;border-radius:999px;background:var(--grad);color:#fff;cursor:pointer;
+    transition:.16s;white-space:nowrap;box-shadow:0 12px 22px -14px rgba(92,76,240,.95);
+    display:inline-flex;align-items:center;gap:7px;justify-content:center}
+  button.btn:hover{transform:translateY(-1px);box-shadow:0 16px 26px -14px rgba(92,76,240,1)}
+  button.btn:disabled{background:rgba(21,23,43,.12);color:var(--ink3);box-shadow:none;transform:none;cursor:not-allowed}
+  button.btn:focus-visible,.mini:focus-visible,.seg button:focus-visible,.icon-btn:focus-visible,
+  .qa button:focus-visible,.dock button:focus-visible,.cal-arrow:focus-visible{
+    outline:2px solid var(--iris);outline-offset:2px}
+
+  .mini{font-family:var(--sans);font-size:11.5px;font-weight:600;padding:8px 14px;
+        border:1px solid rgba(255,255,255,.95);border-radius:999px;background:rgba(255,255,255,.75);
+        color:var(--ink2);cursor:pointer;transition:.15s;white-space:nowrap}
+  .mini:hover{color:var(--ink);background:#fff}
+  .mini.solid{background:var(--grad);border-color:transparent;color:#fff;
+              box-shadow:0 10px 18px -12px rgba(92,76,240,.9)}
+  .mini.solid:hover{color:#fff;filter:brightness(1.05)}
+  .mini.danger:hover{color:var(--brick);background:var(--brick-tint);border-color:rgba(229,72,77,.2)}
+  .mini.solid-danger{background:var(--brick);border-color:transparent;color:#fff}
+  .mini.solid-danger:hover{background:#C93A3F;color:#fff}
+  .mini.add{margin-top:11px;border-style:dashed;color:var(--iris);border-color:rgba(91,75,240,.35);
+            background:rgba(233,230,255,.5)}
+  .mini.add:hover{background:var(--iris-tint);color:var(--iris)}
+  .mini:disabled{opacity:.5;cursor:default}
+
+  .seg{display:inline-flex;border-radius:999px;padding:3px;background:rgba(21,23,43,.055);gap:2px}
+  .seg button{font-family:var(--sans);font-size:11.5px;font-weight:700;padding:7px 14px;border:0;
+    border-radius:999px;background:transparent;color:var(--ink2);cursor:pointer;transition:.15s}
+  .seg button[aria-pressed=true]{background:#fff;color:var(--iris);
+    box-shadow:0 3px 8px -3px rgba(21,23,43,.25)}
+  .seglab-wrap{display:flex;align-items:center;gap:8px}
+  .seglab{font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3)}
+
+  /* ---------- grafik ---------- */
+  #chart svg,#ladder svg{display:block;width:100%;height:auto}
+  .gline{stroke:rgba(21,23,43,.07);stroke-width:1}
+  .axis-t{font-family:var(--mono);font-size:10px;fill:var(--ink3)}
+  .chart-note{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--iris-tint);color:var(--iris);
+        border-radius:999px;padding:5px 11px;font-family:var(--mono);font-size:11px;font-weight:600}
+  .chart-note .key{font-size:11.5px;color:var(--ink2);font-weight:600;display:inline-flex;align-items:center;gap:7px}
+  .chart-note .key i{width:16px;height:3px;display:inline-block;border-radius:2px}
+
+  /* ---------- form catat ---------- */
+  .logform{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;align-items:start}
+  .logform .hint{min-height:14px}
+  .logform .wide{grid-column:2/-1}
+  .logform .side{grid-column:1/2}
+  .seg.side-seg{display:flex;width:100%}
+  .seg.side-seg button{flex:1;padding:8px 10px}
+  .seg.side-seg #e-long[aria-pressed=true]{background:var(--jade);color:#fff}
+  .seg.side-seg #e-short[aria-pressed=true]{background:var(--brick);color:#fff}
+  .logform > button.btn{grid-column:1/-1;justify-self:end;align-self:start;min-width:190px;margin-top:2px}
+  @media(max-width:780px){
+    .logform{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .logform .wide,.logform .side,.logform > button.btn{grid-column:1/-1}
+    .logform > button.btn{justify-self:stretch;width:100%}
+  }
+
+  .sumstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:16px}
+  @media(max-width:640px){.sumstrip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .sumstrip > div{background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);
+                border-radius:var(--r-sm);padding:12px 14px;min-width:0;box-shadow:0 6px 14px -8px rgba(43,38,105,.28), inset 0 1px 0 rgba(255,255,255,.9)}
+  .sumstrip .k{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+               color:var(--ink3);margin-bottom:4px;overflow-wrap:anywhere}
+  .sumstrip .v{font-family:var(--mono);font-size:clamp(13px,1.5vw,15px);font-weight:600;
+               letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;
+           overflow:hidden;text-overflow:ellipsis}
+  .up{color:var(--jade)} .down{color:var(--brick)}
+
+  .log{margin-top:14px;max-height:300px;overflow:auto;padding-right:2px}
+  .entry{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:var(--r-sm);
+         background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);margin-bottom:8px;box-shadow:0 6px 14px -8px rgba(43,38,105,.28), inset 0 1px 0 rgba(255,255,255,.9)}
+  .entry:hover{background:#fff}
+  .entry .dt{font-family:var(--mono);font-size:11.5px;width:88px;flex:none;color:var(--ink2);font-weight:500}
+  .entry .amt{font-family:var(--mono);font-size:13.5px;font-weight:600;min-width:108px;flex:0 0 auto;
+              text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+  .entry .nt{flex:1;font-size:12px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .entry .tag{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:800;
+              color:var(--ochre);background:var(--ochre-tint);border-radius:999px;padding:3px 8px}
+  .entry .x{border:0;background:transparent;color:var(--ink3);cursor:pointer;font-size:17px;line-height:1;
+            padding:3px 8px;border-radius:999px}
+  .entry .x:hover{color:var(--brick);background:var(--brick-tint)}
+  .empty{padding:22px 14px;color:var(--ink3);font-size:12.5px;text-align:center;
+         border:1px dashed rgba(21,23,43,.14);border-radius:var(--r-sm)}
+  .sd{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:800;
+      border-radius:999px;padding:3px 9px;flex:none}
+  .sd.l{background:var(--jade-tint);color:#0a7d52}
+  .sd.s{background:var(--brick-tint);color:#B93338}
+  .entry .px,.det-item .di-px{font-family:var(--mono);font-size:11px;color:var(--ink2)}
+
+  /* ---------- tabel ---------- */
+  .tbl-scroll{max-height:460px;overflow:auto;margin:0 10px 10px;border-radius:var(--r-sm);
+              background:rgba(255,255,255,.55)}
+  table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12px;
+        font-variant-numeric:tabular-nums}
+  thead th{position:sticky;top:0;z-index:2;background:rgba(247,246,255,.96);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    font-family:var(--sans);font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--ink3);font-weight:700;text-align:right;padding:11px 14px;
+    border-bottom:1px solid var(--line2);white-space:nowrap}
+  thead th:first-child,tbody td:first-child{text-align:left}
+  tbody td{padding:8px 14px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap}
+  tbody tr:hover td{background:rgba(255,255,255,.75)}
+  tbody tr.has td{background:rgba(222,245,234,.55)}
+  tbody tr.has:hover td{background:rgba(222,245,234,.85)}
+  tbody tr.future td{color:var(--ink3)}
+  td.d{color:var(--ink3)}
+  tbody tr.clk{cursor:pointer}
+  tbody tr.clk.open td{background:rgba(233,230,255,.7)}
+  .caret{color:var(--ink3);display:inline-block;width:13px;font-size:10px}
+  .cnt{display:inline-block;margin-left:7px;background:var(--iris);color:#fff;border-radius:999px;
+       padding:0 7px;font-size:9.5px;font-weight:700;line-height:16px;font-family:var(--sans)}
+  .badge{font-size:9px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;background:var(--grad);
+         color:#fff;border-radius:999px;padding:2px 7px;margin-left:7px;font-family:var(--sans)}
+  tr.detail > td{background:rgba(247,246,255,.9)!important;padding:0!important;text-align:left;
+                 border-bottom:1px solid var(--line2)}
+  .det{padding:14px 16px 16px;font-family:var(--sans)}
+  .det-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;
+          font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);
+          font-weight:700;margin-bottom:10px}
+  .det-sum{font-family:var(--mono);font-size:12px;letter-spacing:0;text-transform:none;font-weight:600}
+  .det-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2)}
+  .det-item .di-amt{font-family:var(--mono);font-size:13px;font-weight:600;min-width:108px;flex:0 0 auto;text-align:right}
+  .det-item .di-note{flex:1;font-size:12.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .det-item .di-in{flex:0 1 150px;min-width:110px}
+  .det-item .di-p{flex:0 1 88px;min-width:72px}
+  .det-item.editing input[type=text]{flex:1;min-width:80px}
+  .det-item input{padding:7px 10px;font-size:12.5px}
+  .det-item .di-in input{padding-right:38px}
+  .det-item select{padding:7px 10px;font-size:12px;font-family:var(--mono);border-radius:var(--r-xs);
+    border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.8);color:var(--ink);
+    flex:0 1 92px;min-width:78px}
+  .det-empty{font-size:12.5px;color:var(--ink3);padding:4px 0 8px}
+  @media(max-width:640px){.det-item{flex-wrap:wrap}.det-item .di-note{flex-basis:100%;order:3}}
+
+  .pt-meta{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-bottom:10px;
+           letter-spacing:-.01em;line-height:1.55;overflow-wrap:anywhere}
+  .pt-wrap{overflow-x:auto;border:1px solid rgba(255,255,255,.95);border-radius:var(--r-sm);
+           background:rgba(255,255,255,.8);box-shadow:0 6px 14px -8px rgba(43,38,105,.28), inset 0 1px 0 rgba(255,255,255,.9)}
+  table.pt{width:100%;min-width:640px;border-collapse:collapse;font-family:var(--mono);font-size:11.5px;
+           font-variant-numeric:tabular-nums}
+  table.pt th{position:static;background:transparent;font-family:var(--sans);font-size:9px;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:700;
+    text-align:right;padding:9px;border-bottom:1px solid var(--line2);white-space:nowrap;backdrop-filter:none}
+  table.pt td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap;background:transparent}
+  table.pt th:first-child,table.pt td:first-child{text-align:left}
+  table.pt tbody tr:hover td{background:rgba(255,255,255,.7)}
+  table.pt tbody tr:last-child td{border-bottom:0}
+  table.pt tfoot td{border-top:1px solid var(--line2);border-bottom:0;font-weight:700;color:var(--ink);
+                    background:rgba(233,230,255,.5)}
+  .pt-tr{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.07em;
+         text-transform:uppercase;color:var(--ink2)}
+
+  /* ---------- kalender ---------- */
+  .cal-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .cal-mon{font-size:19px;font-weight:800;letter-spacing:-.025em}
+  .cal-nav{display:flex;gap:8px}
+  .cal-arrow{border:1px solid var(--edge);background:rgba(255,255,255,.8);color:var(--ink2);
+             border-radius:12px;width:34px;height:34px;line-height:1;cursor:pointer;font-size:15px;
+             transition:.15s;flex:none;display:grid;place-items:center}
+  .cal-arrow:hover{color:var(--iris);background:#fff}
+  .cal-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:14px}
+  .cal-sum > div{background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);
+               border-radius:var(--r-sm);padding:12px 14px;min-width:0;box-shadow:0 6px 14px -8px rgba(43,38,105,.28), inset 0 1px 0 rgba(255,255,255,.9)}
+  .cal-sum .k{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+              color:var(--ink3);margin-bottom:3px}
+  .cal-sum .v{font-family:var(--mono);font-size:clamp(13px,1.5vw,15px);font-weight:600;
+              letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;
+           overflow:hidden;text-overflow:ellipsis}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+  .cal-wd{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);
+          font-weight:700;text-align:center;padding-bottom:4px}
+  .cal-cell{border:1px solid transparent;background:rgba(255,255,255,.55);border-radius:14px;
+            min-height:56px;padding:7px 3px;text-align:center;cursor:pointer;
+            display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+            gap:3px;transition:.14s;overflow:hidden}
+  .cal-cell.blank{border:0;background:transparent;cursor:default;min-height:0}
+  .cal-cell .cd{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink2);
+                font-variant-numeric:tabular-nums}
+  .cal-cell .cv{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:-.03em;
+                font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.25}
+  .cal-cell.pos{background:var(--jade-tint);border-color:rgba(14,163,107,.18)}
+  .cal-cell.pos .cd,.cal-cell.pos .cv{color:#0a7d52}
+  .cal-cell.neg{background:var(--brick-tint);border-color:rgba(229,72,77,.18)}
+  .cal-cell.neg .cd,.cal-cell.neg .cv{color:#B93338}
+  .cal-cell.flat{background:rgba(21,23,43,.05)}
+  .cal-cell.flat .cv{color:var(--ink3)}
+  .cal-cell.out{opacity:.35;cursor:default}
+  .cal-cell.off .cd{color:var(--ink3)}
+  .cal-cell.today{box-shadow:0 0 0 2px var(--iris)}
+  .cal-cell.today .cd{color:var(--iris);font-weight:800}
+  .cal-cell:not(.blank):not(.out):hover{filter:brightness(.98);transform:translateY(-1px)}
+  .cal-foot{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:11.5px;color:var(--ink2)}
+  .cal-foot i{width:10px;height:10px;border-radius:4px;display:inline-block;margin-right:7px;vertical-align:-1px}
+  .hatch{background:repeating-linear-gradient(45deg,#F2F1FB,#F2F1FB 3px,#E3E2F2 3px,#E3E2F2 7px)}
+  .cal-cell.off,.cal-cell.dm.libur{background:repeating-linear-gradient(45deg,#F2F1FB,#F2F1FB 3px,#E3E2F2 3px,#E3E2F2 7px)}
+  .cal-cell.dm.on{background:var(--jade-tint);border-color:rgba(14,163,107,.18)}
+  .cal-cell.dm.on .cd{color:#0a7d52}
+  .cal-cell.dm.libur .cd{color:var(--ink3);text-decoration:line-through}
+  .cal-cell.dm.lock{cursor:not-allowed;opacity:.7}
+  .cal-cell .cflag{font-size:8px;letter-spacing:.07em;text-transform:uppercase;font-weight:800;line-height:1.1}
+  .cal-cell.dm.on .cflag{color:#0a7d52}
+  .cal-cell.dm.libur .cflag{color:var(--ink3)}
+  .cal-cell .cdot{width:6px;height:6px;border-radius:50%;display:block;margin-top:1px}
+  .cal-msg{font-family:var(--mono);font-size:11px;color:#7C5608;background:rgba(253,241,220,.8);
+           border:1px solid rgba(217,138,11,.22);border-radius:var(--r-xs);padding:9px 12px;margin-bottom:12px}
+  .cal-bulk{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .cal-bulk .bl{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+  @media(max-width:560px){
+    .cal-grid{gap:4px}
+    .cal-cell{min-height:48px;padding:6px 1px}
+    .cal-cell .cd{font-size:11.5px}
+    .cal-cell .cv{font-size:8.5px}
+    .cal-sum{grid-template-columns:1fr 1fr}
+    .cal-sum > div:last-child{grid-column:1/-1}
+  }
+
+  /* ---------- dock bawah ---------- */
+  .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
+        z-index:40;display:flex;align-items:center;gap:4px;padding:7px;border-radius:999px;
+        background:rgba(255,255,255,.78);border:1px solid var(--edge);
+        backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);
+        box-shadow:0 20px 42px -18px rgba(43,38,105,.55);max-width:calc(100vw - 24px)}
+  .dock button{border:0;background:transparent;cursor:pointer;font-family:var(--sans);
+               display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 14px;
+               border-radius:999px;color:var(--ink3);font-size:9.5px;font-weight:700;transition:.15s}
+  .dock button:hover{color:var(--iris);background:var(--iris-tint)}
+  .dock button .di{font-size:18px;display:grid;place-items:center}
+  .dock .fab{background:var(--grad);color:#fff;width:52px;height:52px;border-radius:50%;
+             padding:0;margin:0 4px;font-size:24px;justify-content:center;
+             box-shadow:0 14px 26px -12px rgba(92,76,240,1)}
+  .dock .fab:hover{color:#fff;transform:translateY(-2px);background:var(--grad)}
+  @media(max-width:420px){.dock button span{display:none}.dock button{padding:10px 12px}}
+
+  /* ---------- gerbang login ---------- */
+  body.gated{overflow:hidden}
+  body.gated .dock{display:none}
+  .gate{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;
+        background:linear-gradient(170deg,#EDEBFF 0%,#F7F6FF 34%,#FFF6F2 68%,#EFF1FF 100%)}
+  .gate[hidden]{display:none}
+  .gate-bd{width:100%;max-width:390px;background:rgba(255,255,255,.82);border:1px solid var(--edge);
+           border-radius:var(--r);box-shadow:0 30px 60px -22px rgba(43,38,105,.5);
+           backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:24px;position:relative}
+  .gate-lg{width:52px;height:52px;border-radius:18px;background:var(--grad);color:#fff;display:grid;
+           place-items:center;font-size:24px;margin-bottom:14px;
+           box-shadow:0 14px 26px -12px rgba(92,76,240,.9)}
+  .gate-bd h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.025em}
+  .gate-bd .gsub{margin:4px 0 18px;font-size:12.5px;color:var(--ink2);line-height:1.5}
+  .gate-bd .field{margin-bottom:11px}
+  .gate-bd input{font-family:var(--sans);font-size:13.5px}
+  .g-row{display:flex;gap:9px;margin-top:15px}
+  .g-row .btn{flex:1}
+  .g-alt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;
+         padding-top:14px;border-top:1px solid var(--line2)}
+  .g-link{border:0;background:transparent;color:var(--iris);font-family:var(--sans);font-size:12px;
+          font-weight:700;cursor:pointer;padding:6px 2px}
+  .g-link:hover{text-decoration:underline}
+  .g-link.mut{color:var(--ink3)}
+  .g-msg{margin-top:13px;font-size:12px;color:var(--ink2);min-height:16px;line-height:1.45}
+  .g-msg.bad{color:var(--brick)}
+  .g-note{margin-top:14px;font-size:11px;color:var(--ink3);line-height:1.5}
+  #g-close{position:absolute;top:14px;right:14px;border:0;background:rgba(21,23,43,.06);color:var(--ink2);
+           width:30px;height:30px;border-radius:999px;font-size:16px;line-height:1;cursor:pointer}
+  #acct.on{color:var(--jade)}
+
+  /* ---------- kartu akun ---------- */
+  .ac-lab{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);
+          margin-bottom:14px}
+  .ac-row{display:flex;gap:14px;align-items:flex-start;margin-bottom:20px}
+  .ac-ic{width:56px;height:56px;border-radius:18px;flex:none;display:grid;place-items:center;font-size:24px;
+         background:var(--grad);color:#fff;box-shadow:0 14px 26px -12px rgba(92,76,240,.85)}
+  .ac-ic.guest{background:linear-gradient(135deg,#C9CCE6,#EDEEF8);color:var(--ink2);
+               box-shadow:0 12px 22px -14px rgba(43,38,105,.5)}
+  .ac-t{min-width:0;padding-top:2px}
+  .ac-t b{display:block;font-size:17px;font-weight:800;letter-spacing:-.025em;line-height:1.25;
+          overflow-wrap:anywhere}
+  .ac-t span{display:block;font-size:12.5px;color:var(--ink3);line-height:1.5;margin-top:3px}
+  .dl-extra{display:flex;gap:14px;flex-wrap:wrap;margin:-6px 0 16px;padding-bottom:14px;
+            border-bottom:1px solid var(--line2)}
+  .dl-extra .g-link{display:inline-flex;align-items:center;gap:6px}
+  .ac-act{display:flex;gap:10px}
+  .ac-act > button{flex:1;justify-content:center}
+  .ac-act .mini{padding:12px 18px;font-size:12.5px;font-weight:700;background:rgba(21,23,43,.055);
+                border-color:transparent;color:var(--ink)}
+  .ac-act .mini:hover{background:rgba(21,23,43,.1);color:var(--ink)}
+  button.btn.danger{background:linear-gradient(135deg,#F26A6E,#E5484D);
+                    box-shadow:0 12px 22px -14px rgba(229,72,77,.95)}
+
+  .mig-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .mig-lab{font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3)}
+  .mig-list{max-height:266px;overflow:auto;padding-right:2px}
+  .mig-it{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:var(--r-sm);
+          background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);margin-bottom:8px;
+          cursor:pointer;box-shadow:0 6px 14px -8px rgba(43,38,105,.28)}
+  .mig-it:hover{background:#fff}
+  .mig-it input{appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:none;border-radius:7px;
+                border:1.5px solid rgba(21,23,43,.18);background:#fff;cursor:pointer;position:relative;margin:0}
+  .mig-it input:checked{background:var(--grad);border-color:transparent}
+  .mig-it input:checked::after{content:"";position:absolute;left:6.5px;top:3px;width:5px;height:10px;
+                border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+  .mig-it .mn{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mig-it .mn small{display:block;font-family:var(--mono);font-size:10.5px;font-weight:400;color:var(--ink3);
+              white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mig-it .mt{font-family:var(--mono);font-size:12px;font-weight:600;flex:none}
+  .mig-it.dim{opacity:.55;cursor:not-allowed}
+  .mig-it .mtag{font-size:9px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;
+                border-radius:999px;padding:3px 8px;flex:none}
+  .mig-it .mtag.new{background:var(--jade-tint);color:#0a7d52}
+  .mig-it .mtag.old{background:rgba(21,23,43,.07);color:var(--ink3)}
+
+  /* ---------- panel ekspor ---------- */
+  .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+         padding:18px;background:rgba(21,23,43,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  .sheet[hidden]{display:none}
+  .sheet-bd{width:100%;max-width:430px;background:rgba(255,255,255,.9);border:1px solid var(--edge);
+            border-radius:var(--r);box-shadow:0 30px 60px -22px rgba(43,38,105,.6);
+            backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:18px;
+            animation:fade .22s ease}
+  .sheet-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .sheet-hd h3{margin:0;font-size:15px;font-weight:800;letter-spacing:-.02em}
+  .sheet-hd p{margin:2px 0 0;font-size:11.5px;color:var(--ink3)}
+  .sheet-x{border:0;background:rgba(21,23,43,.06);color:var(--ink2);width:32px;height:32px;
+           border-radius:999px;font-size:17px;line-height:1;cursor:pointer;flex:none}
+  .sheet-x:hover{background:var(--brick-tint);color:var(--brick)}
+  .xopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+        background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);border-radius:var(--r-sm);
+        padding:13px 14px;margin-bottom:9px;font-family:var(--sans);transition:.15s;
+        box-shadow:0 6px 14px -8px rgba(43,38,105,.28)}
+  .xopt:hover{transform:translateY(-1px);background:#fff}
+  .xopt:last-child{margin-bottom:0}
+  .xopt .xi{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;flex:none;font-size:18px;
+            background:var(--iris-tint);color:var(--iris)}
+  .xopt .xi.g{background:var(--jade-tint);color:var(--jade)}
+  .xopt .xi.o{background:var(--ochre-tint);color:var(--ochre)}
+  .xopt code{font-family:var(--mono);font-size:10.5px;background:rgba(21,23,43,.06);
+         padding:1px 5px;border-radius:5px}
+  .xopt b{display:block;font-size:13px;font-weight:700;color:var(--ink)}
+  .xopt span{display:block;font-size:11.5px;color:var(--ink3);line-height:1.4;margin-top:2px}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  .fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+</style>
+
+<div class="bg" aria-hidden="true"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+
+<div class="shell">
+  <header class="topbar">
+    <div class="me">
+      <div class="avatar"><i data-lucide="candlestick-chart"></i></div>
+      <div class="me-t">
+        <span class="hi" id="greet">Rencana &amp; realisasi harian</span>
+        <strong>Forecast Trading Plan</strong>
+      </div>
+    </div>
+    <div class="tools">
+      <span class="sync wait" id="sync"><i></i><span id="sync-t">Menyiapkan…</span></span>
+      <button class="icon-btn" id="top-add" title="Catat P&amp;L" aria-label="Catat P&L">
+        <i data-lucide="square-pen"></i>
+      </button>
+      <button class="icon-btn" id="acct" title="Akun"><i data-lucide="user-round"></i></button>
+    </div>
+  </header>
+
+  <section class="hero" id="sec-top">
+    <div class="hero-hd">
+      <span class="hero-k">Equity realisasi</span>
+      <span class="pill-select">
+        <select id="sessel" aria-label="Pilih sesi"></select>
+        <i data-lucide="chevron-down"></i>
+      </span>
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div class="hero-ft">
+      <span class="sesbadge" id="sesbadge"></span>
+      <span class="sesinfo" id="sesinfo"></span>
+    </div>
+  </section>
+
+  <nav class="qa" aria-label="Aksi cepat">
+    <button id="qa-log" title="Catat P&amp;L"><span class="qi v"><i data-lucide="plus"></i></span>Catat</button>
+    <button id="qa-cal" title="Buka kalender"><span class="qi g"><i data-lucide="calendar-days"></i></span>Kalender</button>
+    <button id="qa-chart" title="Lihat kurva equity"><span class="qi o"><i data-lucide="line-chart"></i></span>Kurva</button>
+    <button id="qa-export" title="Unduh CSV catatan"><span class="qi b"><i data-lucide="download"></i></span>Ekspor</button>
+  </nav>
+
+  <section class="card" id="sec-ses">
+    <div class="sesrow">
+      <div class="sesmeta">
+        <span class="hd-ic"><i data-lucide="layers"></i></span>
+        <span class="seslab">Kelola sesi</span>
+      </div>
+      <div class="sesacts">
+        <button class="mini solid" id="ses-new">+ Sesi baru</button>
+        <button class="mini" id="ses-end">Akhiri sesi</button>
+        <button class="mini solid" id="ses-reopen" hidden>Aktifkan lagi</button>
+        <button class="mini danger" id="ses-del">Hapus sesi</button>
+      </div>
+    </div>
+    <div class="sesform" id="sesform" hidden>
+      <div class="fgrid4">
+        <div class="field"><label for="ns-name">Nama sesi</label><input type="text" id="ns-name" maxlength="40" placeholder="mis. September 2026"></div>
+        <div class="field"><label for="ns-start">Tanggal mulai</label><input type="date" id="ns-start"></div>
+        <div class="field"><label for="ns-end">Tanggal akhir</label><input type="date" id="ns-end"></div>
+        <div class="field"><label for="ns-modal">Modal awal</label>
+          <div class="in"><input class="pad" type="number" id="ns-modal" step="10" min="1"><span class="unit">USD</span></div>
+          <div class="hint" id="ns-modalIdr"></div></div>
+      </div>
+      <div class="sesform-act">
+        <button class="mini solid" id="ns-create">Buat sesi</button>
+        <button class="mini" id="ns-cancel">Batal</button>
+        <span class="ns-hint" id="ns-hint"></span>
+      </div>
+    </div>
+    <div class="robanner" id="robanner" hidden>Sesi ini sudah diakhiri. Data ditampilkan sebagai arsip dan tidak bisa diubah — tekan <b>Aktifkan lagi</b> kalau ingin melanjutkan.</div>
+  </section>
+
+  <div class="grid">
+    <div>
+      <section class="card" id="sec-plan">
+        <div class="card-hd">
+          <div class="hd-l"><span class="hd-ic"><i data-lucide="sliders-horizontal"></i></span><h2>Parameter</h2></div>
+        </div>
+        <div class="card-bd">
+          <div class="fgrid">
+            <div class="field"><label for="price">Harga aset</label>
+              <div class="in"><input class="pad" type="number" id="price" step="0.5"><span class="unit">USD</span></div></div>
+            <div class="field"><label for="range">Range harian</label>
+              <div class="in"><input class="pad" type="number" id="range" step="0.1"><span class="unit">USD</span></div></div>
+            <div class="field"><label for="trades">Trade per hari</label>
+              <div class="in"><input class="pad" type="number" id="trades" step="1" min="1"><span class="unit">&times;</span></div></div>
+            <div class="field"><label for="lev">Leverage</label>
+              <div class="in"><input class="pad" type="number" id="lev" step="1" min="1"><span class="unit">&times;</span></div></div>
+            <div class="field"><label for="pct">Porsi modal</label>
+              <div class="in"><input class="pad" type="number" id="pct" step="5" min="1" max="100"><span class="unit">%</span></div></div>
+            <div class="field"><label for="cost">Biaya per trade</label>
+              <div class="in"><input class="pad" type="number" id="cost" step="0.01" min="0"><span class="unit">USD</span></div></div>
+            <div class="field full"><label for="modal">Modal awal</label>
+              <div class="in"><input class="pad" type="number" id="modal" step="100" min="1"><span class="unit">USD</span></div>
+              <div class="hint" id="d-modalIdr"></div></div>
+            <div class="field"><label for="kurs">Kurs</label>
+              <div class="in"><input class="pad" type="number" id="kurs" step="100" min="1"><span class="unit">IDR</span></div></div>
+            <div class="field"><label for="days">Hari trading</label>
+              <div class="in"><input class="pad" type="number" id="days" readonly tabindex="-1"><span class="unit">hr</span></div></div>
+            <div class="field full"><label for="start">Tanggal mulai</label>
+              <input type="date" id="start"></div>
+            <div class="field full"><label for="end">Tanggal akhir</label>
+              <input type="date" id="end"></div>
+            <div class="field full"><div class="hint mut" id="d-cal"></div></div>
+          </div>
+          <div class="derived">
+            <div class="dband">
+              <div class="dlab">Per trade</div>
+              <div class="dcells">
+                <div class="dcell"><span class="dk">Range</span><b id="d-perTrade"></b></div>
+                <div class="dcell"><span class="dk">Bersih</span><b id="d-net"></b></div>
+                <div class="dcell"><span class="dk">Biaya / harga</span><b id="d-costPct"></b></div>
+              </div>
+            </div>
+            <div class="dband">
+              <div class="dlab">ROI</div>
+              <div class="dcells">
+                <div class="dcell"><span class="dk">Trade &middot; margin</span><b id="d-roiMargin"></b></div>
+                <div class="dcell"><span class="dk">Trade &middot; equity</span><b id="d-roiEq"></b></div>
+                <div class="dcell key"><span class="dk">Harian &middot; margin</span><b id="d-roiDayMargin"></b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <div class="hd-l"><span class="hd-ic r"><i data-lucide="shield-alert"></i></span><h2>Setelan likuidasi</h2></div>
+        </div>
+        <div class="card-bd">
+          <div class="fgrid">
+            <div class="field"><label for="entryL">Entry long</label>
+              <div class="in"><input class="pad" type="number" id="entryL" step="0.1"><span class="unit">USD</span></div></div>
+            <div class="field"><label for="entryS">Entry short</label>
+              <div class="in"><input class="pad" type="number" id="entryS" step="0.1"><span class="unit">USD</span></div></div>
+            <div class="field"><label for="levL">Leverage posisi</label>
+              <div class="in"><input class="pad" type="number" id="levL" step="1" min="1"><span class="unit">&times;</span></div></div>
+            <div class="field"><label for="mmr">MMR</label>
+              <div class="in"><input class="pad" type="number" id="mmr" step="0.001" min="0"><span class="unit">rasio</span></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card" id="sec-chart">
+        <div class="card-hd">
+          <div class="hd-l"><span class="hd-ic"><i data-lucide="trending-up"></i></span><h2>Kurva equity</h2></div>
+          <div class="seg" role="group" aria-label="Skala sumbu">
+            <button id="sc-lin" aria-pressed="true">Linear</button>
+            <button id="sc-log" aria-pressed="false">Log</button>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div id="chart"></div>
+          <div class="chart-note">
+            <span class="key"><i style="background:#0EA36B"></i>Target model</span>
+            <span class="key"><i style="background:#5B4BF0"></i>Realisasi</span>
+            <span id="milestones" style="display:contents"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-log">
+        <div class="card-hd">
+          <div class="hd-l"><span class="hd-ic g"><i data-lucide="notebook-pen"></i></span><h2>Catat profit harian</h2></div>
+          <div class="seglab-wrap">
+            <span class="seglab">Satuan</span>
+            <div class="seg" role="group" aria-label="Mata uang kartu catat">
+              <button id="in-usd" aria-pressed="true">USD</button>
+              <button id="in-idr" aria-pressed="false">IDR</button>
+            </div>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div class="logform">
+            <div class="field"><label for="e-date">Tanggal</label><input type="date" id="e-date"></div>
+            <div class="field"><label for="e-amt">Profit / rugi</label>
+              <div class="in"><input class="pad" type="number" id="e-amt" step="0.01" placeholder="0.00"><span class="unit" id="e-unit">USD</span></div>
+              <div class="hint" id="e-conv"></div></div>
+            <div class="field"><label for="e-entry">Harga entry</label>
+              <div class="in"><input class="pad" type="number" id="e-entry" step="0.01" placeholder="&mdash;"><span class="unit">USD</span></div></div>
+            <div class="field"><label for="e-exit">Harga exit</label>
+              <div class="in"><input class="pad" type="number" id="e-exit" step="0.01" placeholder="&mdash;"><span class="unit">USD</span></div>
+              <div class="hint" id="e-dlt"></div></div>
+            <div class="field side"><span class="lab2">Arah</span>
+              <div class="seg side-seg" role="group" aria-label="Arah posisi">
+                <button type="button" id="e-long" aria-pressed="true">Long</button>
+                <button type="button" id="e-short" aria-pressed="false">Short</button>
+              </div></div>
+            <div class="field wide"><label for="e-note">Catatan</label><textarea id="e-note" rows="3" maxlength="200" placeholder="mis. 3 trade, absorpsi di POC lalu rotasi ke VAH"></textarea><div class="hint mut">Enter = baris baru &middot; Ctrl+Enter = catat</div></div>
+            <button class="btn" id="e-add"><i data-lucide="check"></i>Catat</button>
+          </div>
+          <div class="sumstrip" id="sumstrip"></div>
+          <div class="log" id="log"></div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-cal">
+        <div class="card-hd">
+          <div class="hd-l"><span class="hd-ic o"><i data-lucide="calendar-days"></i></span><h2 id="cal-title">Kalender P&amp;L</h2></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <div class="seg" role="group" aria-label="Mode kalender">
+              <button id="cal-m-pl" aria-pressed="true">P&amp;L</button>
+              <button id="cal-m-day" aria-pressed="false">Hari trading</button>
+            </div>
+            <button class="mini" id="cal-now">Bulan ini</button>
+            <div id="cal-cur-wrap">
+              <div class="seg" role="group" aria-label="Mata uang kalender">
+                <button id="cal-usd" aria-pressed="false">USD</button>
+                <button id="cal-idr" aria-pressed="true">IDR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div class="cal-top">
+            <span class="cal-mon" id="cal-mon"></span>
+            <div class="cal-nav">
+              <button class="cal-arrow" id="cal-prev" aria-label="Bulan sebelumnya"><i data-lucide="chevron-left"></i></button>
+              <button class="cal-arrow" id="cal-next" aria-label="Bulan berikutnya"><i data-lucide="chevron-right"></i></button>
+            </div>
+          </div>
+          <div class="cal-msg" id="cal-msg" hidden></div>
+          <div class="cal-bulk" id="cal-bulk" hidden>
+            <span class="bl">Bulan ini</span>
+            <button class="mini" id="cal-bulk-wd">Sen&ndash;Jum trade</button>
+            <button class="mini" id="cal-bulk-all">Semua trade</button>
+            <button class="mini" id="cal-bulk-off">Semua libur</button>
+          </div>
+          <div class="cal-sum" id="cal-sum"></div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <div class="cal-foot" id="cal-foot"></div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-liq">
+        <div class="card-hd">
+          <div class="hd-l"><span class="hd-ic r"><i data-lucide="gauge"></i></span><h2>Jarak ke likuidasi</h2></div>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--ink3)" id="lad-sub"></span>
+        </div>
+        <div class="card-bd">
+          <div id="ladder"></div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2);margin-top:12px">
+            <span><i style="width:10px;height:10px;border-radius:4px;display:inline-block;margin-right:7px;background:var(--jade)"></i>Entry</span>
+            <span><i style="width:10px;height:10px;border-radius:4px;display:inline-block;margin-right:7px;background:var(--jade-tint);border:1px solid var(--jade)"></i>Ruang aman</span>
+            <span><i style="width:10px;height:10px;border-radius:4px;display:inline-block;margin-right:7px;background:var(--brick)"></i>Harga likuidasi</span>
+            <span><i style="width:10px;height:10px;border-radius:4px;display:inline-block;margin-right:7px;background:var(--ochre)"></i>Target range harian</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="sec-table">
+        <div class="card-hd">
+          <div class="hd-l"><span class="hd-ic"><i data-lucide="table-2"></i></span><h2>Tabel harian</h2></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div class="seg" role="group" aria-label="Tampilan tabel">
+              <button id="tv-plan" aria-pressed="true">Rencana</button>
+              <button id="tv-real" aria-pressed="false">Realisasi</button>
+            </div>
+            <div class="seg" role="group" aria-label="Mata uang tabel">
+              <button id="cur-usd" aria-pressed="true">USD</button>
+              <button id="cur-idr" aria-pressed="false">IDR</button>
+            </div>
+          </div>
+        </div>
+        <div class="tbl-scroll">
+          <table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table>
+        </div>
+      </section>
+
+      <section class="card" id="sec-arch">
+        <div class="card-hd">
+          <div class="hd-l"><span class="hd-ic"><i data-lucide="archive"></i></span><h2>Arsip sesi</h2></div>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--ink3)" id="arch-sub"></span>
+        </div>
+        <div class="card-bd"><div id="arch"></div></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="gate" id="gate">
+  <div class="gate-bd" role="dialog" aria-modal="true" aria-labelledby="g-title">
+    <button id="g-close" hidden aria-label="Tutup">&times;</button>
+    <div class="gate-lg"><i data-lucide="candlestick-chart"></i></div>
+    <h2 id="g-title">Forecast Trading Plan</h2>
+    <p class="gsub">Masuk supaya sesi, parameter, dan catatan P&amp;L tersimpan di akun Anda dan tersinkron antar perangkat.</p>
+    <div class="field"><label for="g-email">Email</label>
+      <input type="text" id="g-email" autocomplete="username" inputmode="email" placeholder="nama@email.com"></div>
+    <div class="field"><label for="g-pass">Password</label>
+      <input type="password" id="g-pass" autocomplete="current-password" placeholder="minimal 6 karakter"></div>
+    <div class="g-row">
+      <button class="btn" id="g-signin"><i data-lucide="log-in"></i>Masuk</button>
+      <button class="mini" id="g-signup" style="padding:11px 18px">Daftar</button>
+    </div>
+    <div class="g-msg" id="g-msg">Memeriksa sesi&hellip;</div>
+    <div class="g-alt">
+      <button class="g-link mut" id="g-reset">Lupa password?</button>
+      <button class="g-link" id="g-guest">Lanjut sebagai tamu &rarr;</button>
+    </div>
+    <p class="g-note">Mode tamu menyimpan data hanya di perangkat ini, tanpa sinkronisasi. Data tamu ikut terbawa saat Anda mendaftar nanti.</p>
+  </div>
+</div>
+
+<div class="sheet" id="dl-sheet" hidden>
+  <div class="sheet-bd" role="dialog" aria-modal="true" aria-labelledby="dl-name">
+    <div class="ac-lab">Simpan berkas</div>
+    <div class="ac-row">
+      <span class="ac-ic" id="dl-ic"><i data-lucide="file-json"></i></span>
+      <div class="ac-t">
+        <b id="dl-name"></b>
+        <span id="dl-l1"></span>
+        <span id="dl-l2"></span>
+      </div>
+    </div>
+    <div class="dl-extra">
+      <button class="g-link" id="dl-share" hidden><i data-lucide="share-2"></i> Bagikan tanpa unduh</button>
+      <button class="g-link mut" id="dl-copy"><i data-lucide="copy"></i> Salin isi</button>
+    </div>
+    <div class="ac-act">
+      <button class="mini" id="dl-cancel">Batal</button>
+      <button class="btn" id="dl-go"><i data-lucide="download"></i>Unduh</button>
+    </div>
+    <div class="g-msg" id="dl-msg"></div>
+  </div>
+</div>
+
+<div class="sheet" id="imp-sheet" hidden>
+  <div class="sheet-bd" role="dialog" aria-modal="true" aria-labelledby="imp-title">
+    <div class="sheet-hd">
+      <div><h3 id="imp-title">Konfirmasi impor</h3><p id="imp-sub"></p></div>
+      <button class="sheet-x" id="imp-x" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="mig-bar"><span class="mig-lab">Isi berkas</span><span class="mig-lab" id="imp-cnt"></span></div>
+    <div class="mig-list" id="imp-list"></div>
+    <div class="ac-act" style="margin-top:14px">
+      <button class="mini" id="imp-cancel">Batal</button>
+      <button class="btn" id="imp-go"><i data-lucide="check"></i>Impor</button>
+    </div>
+    <div class="g-msg" id="imp-msg"></div>
+  </div>
+</div>
+
+<div class="sheet" id="mig-sheet" hidden>
+  <div class="sheet-bd" role="dialog" aria-modal="true" aria-labelledby="mig-title">
+    <div class="sheet-hd">
+      <div><h3 id="mig-title">Cadangan data</h3><p id="mig-sub">Unduh sesi dari akun, atau muat dari berkas</p></div>
+      <button class="sheet-x" id="mig-close" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="mig-bar">
+      <span class="mig-lab">Pilih sesi</span>
+      <button class="g-link" id="mig-all">Pilih semua</button>
+    </div>
+    <div class="mig-list" id="mig-list"></div>
+    <div class="ac-act" style="margin-top:14px">
+      <button class="mini" id="mig-imp"><i data-lucide="upload"></i>Impor berkas</button>
+      <button class="btn" id="mig-dl"><i data-lucide="download"></i>Unduh</button>
+    </div>
+    <input type="file" id="mig-file" accept="application/json,.json" hidden>
+    <div class="g-msg" id="mig-msg"></div>
+  </div>
+</div>
+
+<div class="sheet" id="ac-sheet" hidden>
+  <div class="sheet-bd" role="dialog" aria-modal="true" aria-labelledby="ac-name">
+    <div class="ac-lab">Akun</div>
+    <div class="ac-row">
+      <span class="ac-ic" id="ac-ic"><i data-lucide="user-round"></i></span>
+      <div class="ac-t">
+        <b id="ac-name"></b>
+        <span id="ac-l1"></span>
+        <span id="ac-l2"></span>
+      </div>
+    </div>
+    <div class="ac-act">
+      <button class="mini" id="ac-cancel">Tutup</button>
+      <button class="btn" id="ac-go"></button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="xp-sheet" hidden>
+  <div class="sheet-bd" role="dialog" aria-modal="true" aria-labelledby="xp-title">
+    <div class="sheet-hd">
+      <div><h3 id="xp-title">Ekspor sesi</h3><p id="xp-sub"></p></div>
+      <button class="sheet-x" id="xp-close" aria-label="Tutup">&times;</button>
+    </div>
+    <button class="xopt" data-x="report">
+      <span class="xi"><i data-lucide="file-text"></i></span>
+      <span style="min-width:0"><b>Laporan tabel harian</b><span>Buka versi cetak &mdash; simpan sebagai PDF lewat dialog cetak.</span></span>
+    </button>
+    <button class="xopt" data-x="daily">
+      <span class="xi g"><i data-lucide="table-2"></i></span>
+      <span style="min-width:0"><b>Tabel harian (CSV)</b><span>Target, realisasi, selisih, dan equity tiap hari.</span></span>
+    </button>
+    <button class="xopt" data-x="legacy">
+      <span class="xi"><i data-lucide="database-backup"></i></span>
+      <span style="min-width:0"><b>Cadangan &amp; impor (JSON)</b><span>Unduh sesi pilihan dari akun, atau muat berkas cadangan.</span></span>
+    </button>
+    <button class="xopt" data-x="entries">
+      <span class="xi o"><i data-lucide="list"></i></span>
+      <span style="min-width:0"><b>Catatan trade (CSV)</b><span>Tiap entri: tanggal, nilai, arah, entry/exit, catatan.</span></span>
+    </button>
+  </div>
+</div>
+
+<nav class="dock" aria-label="Navigasi cepat">
+  <button data-go="sec-top"><span class="di"><i data-lucide="layout-dashboard"></i></span><span>Ringkasan</span></button>
+  <button data-go="sec-cal"><span class="di"><i data-lucide="calendar-days"></i></span><span>Kalender</span></button>
+  <button class="fab" id="dock-add" aria-label="Catat P&L"><i data-lucide="plus"></i></button>
+  <button data-go="sec-table"><span class="di"><i data-lucide="table-2"></i></span><span>Tabel</span></button>
+  <button data-go="sec-arch"><span class="di"><i data-lucide="layers"></i></span><span>Sesi</span></button>
+</nav>
+
+<script>
+/* ikon: render sekali, lalu segarkan lagi tiap kali isi kartu diperbarui */
+(function(){
+  var t=null;
+  window.__icons=function(){
+    if(!window.lucide) return;
+    clearTimeout(t);
+    t=setTimeout(function(){ try{ window.lucide.createIcons(); }catch(e){} },30);
+  };
+  if(window.lucide){ try{ window.lucide.createIcons(); }catch(e){} }
+  else window.addEventListener("load",function(){ window.__icons(); });
+
+  function goTo(id){
+    var el=document.getElementById(id);
+    if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function goLog(){
+    goTo("sec-log");
+    setTimeout(function(){
+      var a=document.getElementById("e-amt");
+      if(a && !a.disabled) a.focus({preventScroll:true});
+    },420);
+  }
+  document.addEventListener("click",function(ev){
+    var b=ev.target.closest ? ev.target.closest("[data-go]") : null;
+    if(b){ goTo(b.getAttribute("data-go")); return; }
+    var t=ev.target.closest ? ev.target.closest("#dock-add,#qa-log,#top-add") : null;
+    if(t) goLog();
+    var c=ev.target.closest ? ev.target.closest("#qa-cal") : null;
+    if(c) goTo("sec-cal");
+    var k=ev.target.closest ? ev.target.closest("#qa-chart") : null;
+    if(k) goTo("sec-chart");
+  });
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  var S = {
+    price:80, range:3, trades:3, lev:6, pct:0.5, kurs:17900, cost:0.1,
+    modal:2500, days:67, start:"2026-08-04", end:"2026-10-09", weekend:true, wkTrade:{},
+    entryL:75, entryS:80, levL:7, mmr:0.005,
+    scale:"lin", cur:"usd", tview:"plan", inCur:"usd", calCur:"idr", calMode:"pl", side:"long",
+    openDay:null, editId:null, calMon:null
+  };
+  var ENTRIES = [];
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- sesi + penyimpanan ---------- */
+  var SESSIONS = {};      // id -> {name,start,days,modal,status,created,ended,total,count}
+  var SID = null;
+  var UIKEYS = ["scale","cur","tview","inCur","calCur","calMode","side"];
+
+  function newId(){ return "s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+  function monthName(dateStr){
+    var d=new Date(dateStr+"T00:00:00Z");
+    if(isNaN(d.getTime())) return "Sesi baru";
+    var s=d.toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"UTC"});
+    return s.charAt(0).toUpperCase()+s.slice(1);
+  }
+  function paramsObj(){ var o={}; SYNC.forEach(function(k){ o[k]=S[k]; }); return o; }
+  function uiObj(){ var o={}; UIKEYS.forEach(function(k){ o[k]=S[k]; }); return o; }
+  function meta(){ return SESSIONS[SID] || {}; }
+  function isRO(){ return meta().status==="ended"; }
+
+  var NS = "ftp:";                       // awalan kunci lokal (per akun)
+  function getRaw(key){
+    return Promise.resolve().then(function(){ return window.storage.get(key); })
+      .then(function(r){ return (r&&r.value) ? JSON.parse(r.value) : null; })
+      .catch(function(){ return null; });
+  }
+  function setRaw(key,val){
+    try{ window.storage.set(key, JSON.stringify(val)); }catch(e){}
+  }
+  function getLocal(key){ return getRaw(NS+key); }
+  function setLocal(key,val){ setRaw(NS+key, val); }
+
+  /* data yang dibuat sebelum ada login (awalan "ftp:") ikut dipindah ke ruang akun */
+  function migrate(){
+    if(NS==="ftp:") return Promise.resolve();
+    return getLocal("index").then(function(mine){
+      if(mine) return null;
+      return getRaw("ftp:index").then(function(idx){
+        if(!idx || !idx.sessions) return null;
+        setLocal("index", idx);
+        return getRaw("ftp:ui").then(function(ui){
+          if(ui) setLocal("ui", ui);
+          var ids=Object.keys(idx.sessions), chain=Promise.resolve();
+          ids.forEach(function(id){
+            chain=chain.then(function(){
+              return Promise.all([getRaw("ftp:s:"+id+":p"), getRaw("ftp:s:"+id+":e")]);
+            }).then(function(r){
+              if(r[0]) setLocal("s:"+id+":p", r[0]);
+              if(r[1]) setLocal("s:"+id+":e", r[1]);
+            });
+          });
+          return chain;
+        });
+      });
+    }).catch(function(){});
+  }
+
+  function load(){
+    return getLocal("index").then(function(idx){
+      if(idx && idx.sessions && idx.sid){ SESSIONS=idx.sessions; SID=idx.sid; }
+      return getLocal("ui");
+    }).then(function(ui){
+      if(ui) UIKEYS.forEach(function(k){ if(ui[k]!==undefined) S[k]=ui[k]; });
+      if(SID && SESSIONS[SID]) return loadSessionLocal(SID);
+      // belum ada sesi: pakai data lama kalau ada, jadikan sesi pertama
+      return Promise.all([getLocal("params"), getLocal("entries")]).then(function(r){
+        if(r[0]) SYNC.forEach(function(k){ if(r[0][k]!==undefined) S[k]=r[0][k]; });
+        if(Array.isArray(r[1])) ENTRIES=r[1];
+        SID=newId();
+        SESSIONS[SID]={ name:monthName(S.start), start:S.start, days:S.days, modal:S.modal,
+                        status:"active", created:Date.now(), total:0, count:0 };
+      });
+    }).catch(function(){});
+  }
+
+  function loadSessionLocal(id){
+    return Promise.all([getLocal("s:"+id+":p"), getLocal("s:"+id+":e")]).then(function(r){
+      if(r[0]) SYNC.forEach(function(k){ if(r[0][k]!==undefined) S[k]=r[0][k]; });
+      else {
+        var m=SESSIONS[id]||{};
+        if(m.start) S.start=m.start;
+        if(m.end) S.end=m.end;
+        if(m.modal) S.modal=m.modal;
+        if(m.weekend!==undefined) S.weekend=!!m.weekend;
+        S.wkTrade={};
+      }
+      ENTRIES = Array.isArray(r[1]) ? r[1] : [];
+      S.calMon=null;
+    });
+  }
+
+  function stampMeta(){
+    var m=SESSIONS[SID]; if(!m) return;
+    m.start=S.start; m.end=S.end; m.days=S.days; m.modal=S.modal; m.weekend=!!S.weekend; m.wkOff=SKIPPED;
+    m.count=ENTRIES.length;
+    m.total=ENTRIES.reduce(function(a,e){ return a+e.usd; },0);
+  }
+
+  function saveLocal(){
+    stampMeta();
+    setLocal("index",{ sid:SID, sessions:SESSIONS });
+    setLocal("ui", uiObj());
+    if(SID){
+      setLocal("s:"+SID+":p", paramsObj());
+      setLocal("s:"+SID+":e", ENTRIES);
+    }
+  }
+
+  /* ---------- Firebase Realtime Database ---------- */
+  var FBCFG = {
+    apiKey:"AIzaSyBmd7qaTf0AhARmtqO9LrDVzyKSnz-nOjw",
+    authDomain:"tradeplan-b30cf.firebaseapp.com",
+    databaseURL:"https://tradeplan-b30cf-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId:"tradeplan-b30cf",
+    storageBucket:"tradeplan-b30cf.firebasestorage.app",
+    messagingSenderId:"1033753329514",
+    appId:"1:1033753329514:web:0e7a33b5dba57429d96f13"
+  };
+  var SDK = "https://www.gstatic.com/firebasejs/12.17.0/";
+  var ROOT = null;   // diisi "users/<uid>" setelah login
+  var SYNC = ["price","range","trades","lev","pct","kurs","cost","modal","start","end","weekend","wkTrade","entryL","entryS","levL","mmr"];
+  var FB = { db:null, api:null, ready:false, gotIndex:false, gotP:false, gotE:false, unsub:[] };
+
+  function setSync(state,text){
+    var el=$("sync"); if(!el) return;
+    el.className="sync "+state;
+    $("sync-t").textContent=text;
+  }
+  function normEntries(list){
+    return JSON.stringify(list.slice().sort(function(a,b){ return a.id<b.id?-1:(a.id>b.id?1:0); })
+      .map(function(e){ return [String(e.id),e.date,Math.round(e.usd*1e6)/1e6,e.note||"",
+                                isFinite(e.entry)?e.entry:null, isFinite(e.exit)?e.exit:null, e.side||""]; }));
+  }
+  function fbFail(e){
+    setSync("err", (e&&e.code==="PERMISSION_DENIED") ? "Akses ditolak \u00b7 cek Rules akun" : "Gagal sinkron \u00b7 tersimpan lokal");
+  }
+
+  var APP=null, AUTH=null, AUTHM=null, DBM=null, UID=null, MODE=null, BOOTED=false;
+
+  function gmsg(t,bad,code){
+    var el=$("g-msg"); if(!el) return;
+    el.className="g-msg"+(bad?" bad":"");
+    el.textContent=t||"";
+    if(code){
+      var c=document.createElement("small");
+      c.style.cssText="display:block;margin-top:4px;font-family:var(--mono);font-size:10.5px;opacity:.7";
+      c.textContent=code;
+      el.appendChild(c);
+    }
+  }
+  function gbusy(b){
+    ["g-signin","g-signup","g-reset"].forEach(function(id){ var e=$(id); if(e) e.disabled=b; });
+    var g=$("g-guest"); if(g) g.disabled=false;   // jalur tamu selalu terbuka
+  }
+  function showGate(dismissable){
+    $("gate").hidden=false; document.body.classList.add("gated");
+    $("g-close").hidden=!dismissable; gbusy(false);
+    if(window.__icons) window.__icons();
+  }
+  function hideGate(){ $("gate").hidden=true; document.body.classList.remove("gated"); }
+  function acctLabel(email){
+    var b=$("acct"); if(!b) return;
+    b.title = email ? ("Akun: "+email+" \u2014 klik untuk keluar") : "Mode tamu \u2014 klik untuk masuk";
+    b.setAttribute("aria-label", b.title);
+    if(email) b.classList.add("on"); else b.classList.remove("on");
+  }
+  function withTimeout(pr,ms){
+    return new Promise(function(res,rej){
+      var t=setTimeout(function(){ rej({code:"auth/timeout"}); },ms);
+      pr.then(function(v){ clearTimeout(t); res(v); },
+              function(e){ clearTimeout(t); rej(e); });
+    });
+  }
+  function authErr(e){
+    var c=String((e&&e.code)||"");
+    if(/timeout/.test(c))
+      return "Server tidak menjawab. Halaman ini dibuka sebagai berkas lokal, dan browser memblokir "
+           + "permintaan login dari halaman tanpa alamat web. Taruh berkas di hosting lalu buka lewat https://, "
+           + "atau pakai mode tamu.";
+    if(/user-not-found/.test(c)) return "Akun ini belum terdaftar \u2014 tekan Daftar dulu.";
+    if(/invalid-credential|wrong-password/.test(c))
+      return "Email atau password salah. Kalau ini pertama kali, tekan Daftar dulu.";
+    if(/email-already-in-use/.test(c)) return "Email ini sudah terdaftar \u2014 gunakan Masuk.";
+    if(/weak-password/.test(c)) return "Password minimal 6 karakter.";
+    if(/invalid-email/.test(c)) return "Format email tidak valid.";
+    if(/too-many-requests/.test(c)) return "Terlalu banyak percobaan. Coba lagi beberapa menit.";
+    if(/network/.test(c)) return "Server tak terjangkau. Kalau file dibuka langsung dari unduhan, buka lewat alamat web (hosting) \u2014 login diblokir di halaman tanpa domain.";
+    if(/api-key|app-deleted|invalid-api/.test(c)) return "Konfigurasi Firebase ditolak (API key / domain).";
+    if(/operation-not-allowed/.test(c)) return "Login email/password belum diaktifkan di Firebase Console.";
+    return "Gagal masuk"+(c?" ("+c+")":"")+".";
+  }
+  function doAuth(kind){
+    if(!AUTH){ gmsg("Server belum siap \u2014 silakan pakai mode tamu.",true); return; }
+    var em=($("g-email").value||"").trim(), pw=$("g-pass").value||"";
+    if(!em||!pw){ gmsg("Email dan password wajib diisi.",true); return; }
+    gbusy(true); gmsg(kind==="up" ? "Membuat akun\u2026" : "Masuk\u2026");
+    var p = kind==="up" ? AUTHM.createUserWithEmailAndPassword(AUTH,em,pw)
+                        : AUTHM.signInWithEmailAndPassword(AUTH,em,pw);
+    withTimeout(p,15000).catch(function(e){
+      gbusy(false); gmsg(authErr(e),true,(e&&e.code)||(e&&e.message)||"");
+    });
+  }
+  function doReset(){
+    if(!AUTH){ gmsg("Server belum siap.",true); return; }
+    var em=($("g-email").value||"").trim();
+    if(!em){ gmsg("Isi email dulu, lalu tekan Lupa password.",true); return; }
+    gbusy(true);
+    withTimeout(AUTHM.sendPasswordResetEmail(AUTH,em),15000)
+      .then(function(){ gbusy(false); gmsg("Tautan reset sudah dikirim ke "+em+"."); })
+      .catch(function(e){ gbusy(false); gmsg(authErr(e),true,(e&&e.code)||""); });
+  }
+  function bindAuth(){
+    $("g-signin").addEventListener("click",function(){ doAuth("in"); });
+    $("g-signup").addEventListener("click",function(){ doAuth("up"); });
+    $("g-reset").addEventListener("click",doReset);
+    $("g-guest").addEventListener("click",function(){ startGuest("Mode tamu \u00b7 tersimpan lokal"); });
+    $("g-close").addEventListener("click",function(){ if(MODE) hideGate(); });
+    $("g-pass").addEventListener("keydown",function(ev){ if(ev.key==="Enter") doAuth("in"); });
+    $("g-email").addEventListener("keydown",function(ev){ if(ev.key==="Enter") $("g-pass").focus(); });
+    $("acct").addEventListener("click",openAcct);
+    $("ac-cancel").addEventListener("click",closeAcct);
+    $("ac-sheet").addEventListener("click",function(ev){ if(ev.target===this) closeAcct(); });
+    $("ac-go").addEventListener("click",function(){
+      closeAcct();
+      if(MODE==="user" && AUTH && AUTH.currentUser){ AUTHM.signOut(AUTH); }
+      else { gmsg("Masuk untuk menyimpan data tamu ini ke akun."); showGate(true); }
+    });
+  }
+
+  function closeAcct(){ $("ac-sheet").hidden=true; }
+  function openAcct(){
+    var u = (MODE==="user" && AUTH && AUTH.currentUser) ? AUTH.currentUser : null;
+    var ns = sessionIds().length, syncTxt = ($("sync-t").textContent||"").trim();
+    $("ac-ic").className = "ac-ic"+(u?"":" guest");
+    $("ac-ic").innerHTML = '<i data-lucide="'+(u?"user-round":"monitor-smartphone")+'"></i>';
+    $("ac-name").textContent = u ? u.email : "Mode tamu";
+    $("ac-l1").textContent = u ? syncTxt : "Data hanya tersimpan di perangkat ini, tanpa sinkronisasi.";
+    $("ac-l2").textContent = ns+" sesi \u00b7 "+ENTRIES.length+" catatan di sesi aktif";
+    var go=$("ac-go");
+    go.className = "btn"+(u?" danger":"");
+    go.innerHTML = u ? '<i data-lucide="log-out"></i>Keluar' : '<i data-lucide="log-in"></i>Masuk atau daftar';
+    $("ac-sheet").hidden=false;
+    if(window.__icons) window.__icons();
+  }
+
+  function bootData(){
+    return load().then(function(){
+      fillInputs();
+      $("e-date").value=S.start;
+      if(!BOOTED){ bind(); BOOTED=true; }
+      render();
+    });
+  }
+  function startGuest(msg){
+    if(MODE==="user"){ location.reload(); return; }
+    MODE="guest"; UID=null; NS="ftp:"; ROOT=null; FB.ready=false;
+    hideGate(); acctLabel(null);
+    setSync("off", msg||"Mode tamu \u00b7 tersimpan lokal");
+    bootData();
+  }
+  function startUser(u){
+    gbusy(false);
+    if(BOOTED && MODE==="user" && UID!==u.uid){ location.reload(); return; }
+    if(BOOTED && MODE==="guest"){ location.reload(); return; }   // tamu -> akun: muat ulang bersih
+    if(MODE==="user") return;
+    MODE="user"; UID=u.uid; NS="ftp:u:"+u.uid+":"; ROOT="users/"+u.uid;
+    hideGate(); acctLabel(u.email);
+    setSync("wait","Menyiapkan akun\u2026");
+    migrate().then(bootData).then(connectDB);
+  }
+
+  function bootAuth(){
+    bindAuth(); gbusy(true); gmsg("Memeriksa sesi\u2026");
+    setSync("wait","Menyambungkan\u2026");
+    var settled=false;
+    var watchdog=setTimeout(function(){
+      if(settled || MODE) return;
+      gbusy(false);
+      gmsg("Sesi tidak bisa diperiksa di halaman ini. Silakan coba masuk, atau lanjut sebagai tamu.",true,
+           "auth/timeout");
+    },6000);
+    function done(){ settled=true; clearTimeout(watchdog); }
+
+    Promise.all([ import(SDK+"firebase-app.js"),
+                  import(SDK+"firebase-auth.js"),
+                  import(SDK+"firebase-database.js") ])
+      .then(function(mods){
+        APP=mods[0].initializeApp(FBCFG); AUTHM=mods[1]; DBM=mods[2];
+        AUTH=AUTHM.getAuth(APP);
+        var per=[AUTHM.indexedDBLocalPersistence,AUTHM.browserLocalPersistence,AUTHM.inMemoryPersistence]
+                  .filter(Boolean);
+        function tryPer(i){
+          if(i>=per.length || !AUTHM.setPersistence) return Promise.resolve();
+          return AUTHM.setPersistence(AUTH,per[i]).catch(function(){ return tryPer(i+1); });
+        }
+        // penyimpanan sesi kadang menggantung di halaman tanpa domain: batasi 3 detik
+        return Promise.race([ tryPer(0), new Promise(function(r){ setTimeout(r,3000); }) ])
+          .then(function(){
+            AUTHM.onAuthStateChanged(AUTH, function(u){
+              done();
+              if(u) startUser(u);
+              else if(MODE==="user"){ location.reload(); }
+              else if(MODE!=="guest"){ gbusy(false); gmsg(""); showGate(false); }
+            }, function(e){
+              done(); gbusy(false); gmsg(authErr(e),true,(e&&e.code)||"");
+            });
+          });
+      })
+      .catch(function(e){
+        done();
+        try{ console.warn("Firebase gagal dimuat:", e); }catch(_){}
+        startGuest("SDK tak termuat \u00b7 tersimpan lokal");
+      });
+  }
+
+  function connectDB(){
+    if(MODE!=="user" || !DBM || !ROOT) return;
+    var d=DBM;
+    FB.api=d; FB.db=d.getDatabase(APP); FB.ready=true;
+    d.onValue(d.ref(FB.db,".info/connected"), function(s){
+      var el=$("sync");
+      if(el && AUTH && AUTH.currentUser) el.title="Masuk sebagai "+AUTH.currentUser.email;
+      if(s.val()) setSync("ok","Tersinkron \u00b7 akun");
+      else setSync("off","Terputus \u00b7 tersimpan lokal");
+    });
+    d.onValue(d.ref(FB.db,ROOT+"/index"), onRemoteIndex, fbFail);
+    attachSession();
+  }
+
+  function attachSession(){
+    if(!FB.ready||!ROOT) return;
+    var d=FB.api;
+    FB.unsub.forEach(function(u){ try{ u(); }catch(e){} });
+    FB.unsub=[]; FB.gotP=false; FB.gotE=false;
+    FB.unsub.push(d.onValue(d.ref(FB.db,ROOT+"/sessions/"+SID+"/params"), onRemoteParams, fbFail));
+    FB.unsub.push(d.onValue(d.ref(FB.db,ROOT+"/sessions/"+SID+"/entries"), onRemoteEntries, fbFail));
+  }
+
+  function onRemoteIndex(snap){
+    var v=snap.val();
+    if(!v){ if(!FB.gotIndex){ FB.gotIndex=true; pushIndex(); } return; }
+    FB.gotIndex=true;
+    if(JSON.stringify(v)===JSON.stringify(SESSIONS)) return;
+    SESSIONS=v;
+    if(!SESSIONS[SID]){                       // sesi aktif dihapus di perangkat lain
+      var ids=sessionIds();
+      if(ids.length){ switchSession(ids[0]); return; }
+    }
+    saveLocal(); renderSessions();
+  }
+
+  function onRemoteEntries(snap){
+    var v=snap.val()||{}, arr=[], k;
+    for(k in v){
+      var e=v[k];
+      if(!e || !e.date) continue;
+      var it={ id:k, date:e.date, usd:Number(e.usd)||0, note:e.note||"" };
+      if(e.entry!==undefined && e.entry!==null && isFinite(Number(e.entry))) it.entry=Number(e.entry);
+      if(e.exit !==undefined && e.exit !==null && isFinite(Number(e.exit)))  it.exit =Number(e.exit);
+      if(e.side==="long" || e.side==="short") it.side=e.side;
+      arr.push(it);
+    }
+    if(!FB.gotE){
+      FB.gotE=true;
+      if(!arr.length && ENTRIES.length){ pushEntries(); return; }
+    }
+    if(normEntries(arr)===normEntries(ENTRIES)) return;
+    ENTRIES=arr; saveLocal(); render();
+  }
+
+  function onRemoteParams(snap){
+    var v=snap.val();
+    if(!v){ if(!FB.gotP){ FB.gotP=true; pushParams(); } return; }
+    FB.gotP=true;
+    var changed=false;
+    SYNC.forEach(function(k){
+      if(v[k]===undefined || v[k]===null) return;
+      if(typeof v[k]==="object"){
+        if(JSON.stringify(v[k])!==JSON.stringify(S[k])){ S[k]=v[k]; changed=true; }
+        return;
+      }
+      if(v[k]!==S[k]){ S[k]=v[k]; changed=true; }
+    });
+    if(changed){ fillInputs(); saveLocal(); render(); }
+  }
+
+  function pushIndex(){
+    if(!FB.ready||!ROOT) return;
+    FB.api.set(FB.api.ref(FB.db,ROOT+"/index"), SESSIONS).catch(fbFail);
+  }
+  function pushParams(){
+    if(!FB.ready||!SID||!ROOT) return;
+    FB.api.set(FB.api.ref(FB.db,ROOT+"/sessions/"+SID+"/params"), paramsObj()).catch(fbFail);
+  }
+  function pushEntries(){
+    if(!FB.ready||!SID||!ROOT) return;
+    var o={};
+    ENTRIES.forEach(function(e){
+      var v={ date:e.date, usd:e.usd, note:e.note||"" };
+      if(isFinite(e.entry)) v.entry=e.entry;
+      if(isFinite(e.exit))  v.exit =e.exit;
+      if(e.side) v.side=e.side;
+      o[String(e.id)]=v;
+    });
+    FB.api.set(FB.api.ref(FB.db,ROOT+"/sessions/"+SID+"/entries"), o).catch(fbFail);
+  }
+
+  var pushTimer=null;
+  function pushRemote(){
+    if(!FB.ready||!ROOT) return;
+    clearTimeout(pushTimer);
+    pushTimer=setTimeout(function(){ pushIndex(); pushParams(); pushEntries(); }, 400);
+  }
+
+  function save(){ saveLocal(); pushRemote(); }
+  /* ---------- operasi sesi ---------- */
+  function sessionIds(){
+    var ids=[]; for(var k in SESSIONS) ids.push(k);
+    ids.sort(function(a,b){ return (SESSIONS[b].created||0)-(SESSIONS[a].created||0); });
+    return ids;
+  }
+  var pendingDel=null, delTimer=null;
+  function armDelete(id){
+    pendingDel=id; clearTimeout(delTimer);
+    delTimer=setTimeout(function(){ pendingDel=null; renderSessions(); },5000);
+    renderSessions();
+  }
+  function delLocal(key){ try{ window.storage.delete(key); }catch(e){} }
+
+  function deleteSession(id){
+    if(!SESSIONS[id]) return;
+    pendingDel=null; clearTimeout(delTimer);
+    delete SESSIONS[id];
+    delLocal("ftp:s:"+id+":p"); delLocal("ftp:s:"+id+":e");
+    if(FB.ready){
+      try{ FB.api.set(FB.api.ref(FB.db,ROOT+"/sessions/"+id), null).catch(fbFail); }catch(e){}
+    }
+    if(id!==SID){ saveLocal(); pushRemote(); render(); return; }
+
+    ENTRIES=[]; S.openDay=null; S.editId=null;
+    var ids=sessionIds();
+    if(ids.length){
+      SID=ids[0];
+      loadSessionLocal(SID).then(function(){ afterSessionChange(); });
+      return;
+    }
+    SID=newId();
+    SESSIONS[SID]={ name:monthName(S.start), start:S.start, end:S.end, days:S.days, modal:S.modal,
+                    weekend:!!S.weekend, status:"active", created:Date.now(), total:0, count:0 };
+    afterSessionChange();
+  }
+  function afterSessionChange(){
+    saveLocal(); pushRemote(); fillInputs(); $("e-date").value=S.start; render(); attachSession();
+  }
+
+  function switchSession(id){
+    pendingDel=null; clearTimeout(delTimer);
+    if(!SESSIONS[id] || id===SID) { renderSessions(); return; }
+    saveLocal();
+    SID=id; S.openDay=null; S.editId=null; ENTRIES=[];
+    loadSessionLocal(id).then(function(){
+      saveLocal(); fillInputs(); $("e-date").value=S.start; render();
+      attachSession();
+    });
+  }
+  function createSession(){
+    var name=$("ns-name").value.trim(), st=$("ns-start").value, en=$("ns-end").value;
+    var md=parseFloat($("ns-modal").value);
+    if(!st||!en||!isFinite(md)||md<=0){ $("ns-hint").textContent="Lengkapi tanggal mulai, tanggal akhir, dan modal."; return; }
+    if(Date.parse(en+"T00:00:00Z") < Date.parse(st+"T00:00:00Z")){ $("ns-hint").textContent="Tanggal akhir tidak boleh sebelum tanggal mulai."; return; }
+    saveLocal();
+    var id=newId();
+    SESSIONS[id]={ name:name||monthName(st), start:st, end:en, modal:md, weekend:S.weekend,
+                   status:"active", created:Date.now(), total:0, count:0 };
+    SID=id; ENTRIES=[]; S.openDay=null; S.editId=null;
+    S.start=st; S.end=en; S.modal=md; S.wkTrade={}; S.calMon=null;
+    $("sesform").hidden=true; $("ns-hint").textContent=""; delete $("ns-name").dataset.touched;
+    saveLocal(); pushRemote(); fillInputs(); $("e-date").value=st; render();
+    attachSession();
+  }
+  function endSession(){
+    var m=SESSIONS[SID]; if(!m) return;
+    m.status="ended"; m.ended=Date.now();
+    save(); fillInputs(); render();
+  }
+  function reopenSession(){
+    var m=SESSIONS[SID]; if(!m) return;
+    m.status="active"; delete m.ended;
+    save(); fillInputs(); render();
+  }
+  function updNsModalIdr(){
+    var el=$("ns-modalIdr"); if(!el) return;
+    var raw=parseFloat($("ns-modal").value);
+    el.textContent = (isFinite(raw) && raw>0) ? "= "+idr(raw*S.kurs) : "";
+  }
+  function openNewForm(M){
+    var st=addDays(S.end,1);
+    var d=new Date(st+"T00:00:00Z");
+    var lastOfMonth=new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0));
+    $("ns-start").value=st;
+    $("ns-end").value=iso(lastOfMonth);
+    $("ns-name").value=monthName(st);
+    delete $("ns-name").dataset.touched;
+    $("ns-modal").value=Math.round((S.modal+M.totalReal)*100)/100;
+    $("ns-hint").textContent="Modal awal diambil dari equity realisasi sesi ini.";
+    updNsModalIdr();
+    $("sesform").hidden=false;
+    $("ns-name").focus();
+  }
+
+  function renderSessions(M){
+    stampMeta();
+    var ids=sessionIds(), m=meta(), ro=isRO();
+    $("sessel").innerHTML=ids.map(function(id){
+      var s=SESSIONS[id];
+      return '<option value="'+esc(id)+'"'+(id===SID?" selected":"")+">"+esc(s.name||"Tanpa nama")
+        +(s.status==="ended"?" \u2014 selesai":"")+"</option>";
+    }).join("");
+    $("sesbadge").className="sesbadge"+(ro?" ended":"");
+    $("sesbadge").textContent=ro?"Selesai":"Aktif";
+    $("sesinfo").textContent = m.start
+      ? human(m.start)+" \u2013 "+human(m.end||m.start)+" \u00b7 "+(m.days||0)+" hari trading \u00b7 "+(m.count||0)+" catatan"
+      : "";
+    $("ses-end").hidden=ro; $("ses-reopen").hidden=!ro;
+    var armed = pendingDel===SID;
+    $("ses-del").className="mini danger"+(armed?" solid-danger":"");
+    $("ses-del").textContent=armed?"Yakin? Hapus":"Hapus sesi";
+    $("robanner").hidden=!ro;
+    if(ro) $("sesform").hidden=true;
+
+    var totAll=0;
+    var rows=ids.map(function(id){
+      var s=SESSIONS[id], t=s.total||0; totAll+=t;
+      return '<div class="arch-item">'
+        +'<span class="sesbadge'+(s.status==="ended"?" ended":"")+'">'+(s.status==="ended"?"Selesai":"Aktif")+'</span>'
+        +'<span class="arch-nm">'+esc(s.name||"Tanpa nama")
+        +'<small>'+(s.start?human(s.start)+" \u2013 "+human(s.end||s.start)+" \u00b7 "+(s.days||0)+" hari"
+              +(s.wkOff?" \u00b7 "+s.wkOff+" libur":"")+" \u00b7 "+(s.count||0)+" catatan":"")+'</small></span>'
+        +'<span class="arch-tot '+(t<0?"down":(t>0?"up":""))+'">'+(t>0?"+":"")+money(t)+'</span>'
+        +(id===SID?'<button class="mini" disabled>Dibuka</button>'
+                  :'<button class="mini" data-ses="'+esc(id)+'">Buka</button>')
+        +'<button class="mini danger'+(pendingDel===id?" solid-danger":"")+'" data-del="'+esc(id)+'">'
+        +(pendingDel===id?"Yakin?":"Hapus")+'</button>'
+        +'</div>';
+    }).join("");
+    $("arch").innerHTML=rows;
+    $("arch-sub").textContent=ids.length+" sesi \u00b7 total "+money(totAll);
+    Array.prototype.forEach.call($("arch").querySelectorAll("[data-ses]"),function(b){
+      b.addEventListener("click",function(){ switchSession(b.getAttribute("data-ses")); });
+    });
+    Array.prototype.forEach.call($("arch").querySelectorAll("[data-del]"),function(b){
+      b.addEventListener("click",function(){
+        var id=b.getAttribute("data-del");
+        if(pendingDel===id) deleteSession(id); else armDelete(id);
+      });
+    });
+  }
+
+  var LOCKABLE=["price","range","trades","lev","pct","cost","modal","kurs","start","end",
+                "entryL","entryS","levL","mmr","e-date","e-amt","e-entry","e-exit","e-note","e-add","e-long","e-short"];
+  function applyRO(){
+    var ro=isRO();
+    LOCKABLE.forEach(function(id){ var el=$(id); if(el) el.disabled=ro; });
+  }
+
+  function usd(n,d){
+    if(!isFinite(n)) return "\u2014";
+    d = (d===undefined) ? (Math.abs(n)>=1000?0:2) : d;
+    var s = Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+    return (n<0?"\u2212$":"$")+s;
+  }
+  function idr(n){
+    if(!isFinite(n)) return "\u2014";
+    return (n<0?"\u2212Rp":"Rp")+Math.abs(Math.round(n)).toLocaleString("id-ID");
+  }
+  function money(n){ return S.cur==="usd" ? usd(n) : idr(n*S.kurs); }
+  function lmoney(n){ return S.inCur==="usd" ? usd(n) : idr(n*S.kurs); }
+  function pct(n,d){ return (n*100).toFixed(d===undefined?2:d)+"%"; }
+  function compact(n){
+    var a=Math.abs(n), sg=n<0?"\u2212":"";
+    if(a>=1e9) return sg+"$"+(a/1e9).toFixed(1)+"B";
+    if(a>=1e6) return sg+"$"+(a/1e6).toFixed(1)+"M";
+    if(a>=1e3) return sg+"$"+(a/1e3).toFixed(0)+"K";
+    return sg+"$"+a.toFixed(0);
+  }
+  function num(n,d){ return n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+
+  var MS=86400000;
+  function iso(d){ return d.getUTCFullYear()+"-"+("0"+(d.getUTCMonth()+1)).slice(-2)+"-"+("0"+d.getUTCDate()).slice(-2); }
+  function addDays(base,i){ return iso(new Date(Date.parse(base+"T00:00:00Z")+i*MS)); }
+  var DATES=[], DATEIDX={}, CALDAYS=0, SKIPPED=0, WEEKENDS=[];
+
+  function recalcDates(){
+    var a=Date.parse(S.start+"T00:00:00Z"), b=Date.parse(S.end+"T00:00:00Z");
+    if(isNaN(a)){ S.start="2026-08-04"; a=Date.parse(S.start+"T00:00:00Z"); }
+    if(isNaN(b)||b<a){ S.end=S.start; b=a; }
+    var span=Math.round((b-a)/MS)+1;
+    if(span>730){ span=730; S.end=addDays(S.start,729); }
+    if(!S.wkTrade || typeof S.wkTrade!=="object") S.wkTrade={};
+    DATES=[]; DATEIDX={}; CALDAYS=span; SKIPPED=0; WEEKENDS=[];
+    for(var i=0;i<span;i++){
+      var ds=addDays(S.start,i), w=new Date(ds+"T00:00:00Z").getUTCDay();
+      if(w===0||w===6){
+        WEEKENDS.push(ds);
+        if(S.wkTrade[ds]===undefined) S.wkTrade[ds]=!!S.weekend;
+      }
+      /* hari kerja default trade; tanggal apa pun bisa diliburkan manual
+         lewat kalender (S.wkTrade[ds]===false) */
+      if(S.wkTrade[ds]===false){ SKIPPED++; continue; }
+      DATES.push(ds); DATEIDX[ds]=DATES.length;
+    }
+    if(!DATES.length){ DATES=[S.start]; DATEIDX[S.start]=1; SKIPPED=Math.max(0,CALDAYS-1); }
+    S.days=DATES.length;
+  }
+
+  function todayISO(){
+    var d=new Date();
+    return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+  }
+  function dayOf(dateStr){ return DATEIDX[dateStr] || null; }
+  function dateOfDay(n){ return DATES[n-1] || S.start; }
+  function human(dateStr){
+    var d=new Date(dateStr+"T00:00:00Z");
+    if(isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"2-digit",timeZone:"UTC"});
+  }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+  function model(){
+    recalcDates();
+    S.trades = Math.max(1, Math.round(S.trades) || 1);   // harus bulat: m = (1+r)^trades
+    var perTrade = S.range / S.trades;
+    var r = (S.lev/S.price) * S.pct * (perTrade - S.cost);
+    var m = Math.pow(1+r, S.trades);
+    var byDay = {}, byList = {}, realIn = 0, outCount = 0, outSum = 0;
+    ENTRIES.forEach(function(e){
+      var d = dayOf(e.date);
+      if(d===null || d<1 || d>S.days){ outCount++; outSum += e.usd; return; }
+      byDay[d] = (byDay[d]||0) + e.usd;
+      realIn += e.usd;
+      (byList[d] = byList[d] || []).push(e);
+    });
+    var lastLogged = 0, k;
+    for(k in byDay){ var n=+k; if(n>=1 && n<=S.days && n>lastLogged) lastLogged=n; }
+
+    /* selama masih dalam periode tercatat, rencana tiap hari berpijak pada
+       equity realisasi di akhir hari sebelumnya, bukan pada target kumulatif */
+    var rebased = lastLogged>0 && lastLogged<S.days;
+
+    var rows=[], eq=S.modal, req=S.modal;
+    for(var i=1;i<=S.days;i++){
+      var onReal = lastLogged>0 && i<=lastLogged+1;   // basis dari realisasi
+      var reqPrev = req;                              // equity realisasi di awal hari i
+      var prev = onReal ? req : eq;
+      eq = prev*m;
+      var logged = byDay[i]!==undefined;
+      if(i<=lastLogged) req = req + (byDay[i]||0);
+      rows.push({
+        day:i, date:dateOfDay(i),
+        equity:eq, profit:eq-prev, base:prev,
+        realBase: i<=lastLogged ? reqPrev : null,
+        rebase: onReal && i>1,
+        size:prev*S.lev/S.price*S.pct,
+        perTradeProfit:prev*r,
+        value:prev*S.lev*S.pct,
+        real: logged ? byDay[i] : null,
+        realEquity: i<=lastLogged ? req : null,
+        logged:logged,
+        entries: byList[i] || []
+      });
+    }
+    var totalReal = ENTRIES.reduce(function(a,e){ return a+e.usd; },0);
+    var loggedDays = 0;
+    for(k in byDay) loggedDays++;
+    var targetSoFar = 0;
+    for(var t=0;t<lastLogged && t<rows.length;t++) targetSoFar += rows[t].profit;
+    return {
+      rows:rows, perTrade:perTrade, rTrade:r, mult:m, roiDay:m-1,
+      roiMargin:(S.lev/S.price)*(perTrade-S.cost),
+      roiDayMargin: S.pct>0 ? (m-1)/S.pct : NaN,
+      final:eq, growth:eq/S.modal,
+      rebased:rebased, anchorEq:S.modal+realIn, rebaseDay:lastLogged+1,
+      totalReal:totalReal, realIn:realIn, outCount:outCount, outSum:outSum,
+      loggedDays:loggedDays, lastLogged:lastLogged,
+      realEquity:S.modal+realIn, targetSoFar:targetSoFar,
+      achieve: targetSoFar>0 ? realIn/targetSoFar : null
+    };
+  }
+
+  function liq(){
+    var L=S.entryL*(1-1/S.levL+S.mmr), Sh=S.entryS*(1+1/S.levL-S.mmr);
+    return {longEntry:S.entryL,longLiq:L,longRange:S.entryL-L,longPct:(S.entryL-L)/S.entryL,
+            shortEntry:S.entryS,shortLiq:Sh,shortRange:Sh-S.entryS,shortPct:(Sh-S.entryS)/S.entryS};
+  }
+
+  function bigMoney(n){
+    var s=usd(n,2), i=s.lastIndexOf(".");
+    return i<0 ? s : '<span class="bm">'+s.slice(0,i)+'</span><span class="bc">'+s.slice(i)+'</span>';
+  }
+  function renderMetrics(M){
+    var ok = M.rTrade>0 && isFinite(M.final);
+    var growth = S.modal>0 ? M.realIn/S.modal : 0;
+    var chip = '<span class="delta '+(M.realIn<0?"down":"up")+'">'
+             + '<i data-lucide="'+(M.realIn<0?"trending-down":"trending-up")+'"></i>'
+             + (M.realIn>0?"+":"")+pct(growth,1)+' dari modal</span>';
+    var note = idr(M.realEquity*S.kurs)+" \u00b7 "
+             + (M.loggedDays ? M.loggedDays+" hari tercatat" : "belum ada catatan")
+             + (M.outCount ? " \u00b7 "+M.outCount+" catatan di luar hari trading" : "");
+    var c=[
+      {k:"Equity realisasi", v:bigMoney(M.realEquity), n:note, cls:"", ic:"wallet"},
+      {k:"ROI target / hari", v:ok?pct(M.roiDay):"\u2014", n:S.trades+" trade \u00b7 compounding",
+       cls:ok?"up":"", ic:"zap"},
+      {k:"Equity target H-"+S.days, v:ok?compact(M.final):"\u2014",
+       n:!ok ? "biaya \u2265 range per trade"
+             : (M.rebased ? "rebase dari H-"+M.lastLogged+" \u00b7 "+idr(M.final*S.kurs) : idr(M.final*S.kurs)),
+       cls:ok?"up":"", ic:"target"},
+      {k:"Realisasi vs target", v:M.achieve===null?"\u2014":pct(M.achieve,0),
+       n:M.achieve===null?"catat profit dulu":"s/d hari ke-"+M.lastLogged,
+       cls:M.achieve===null?"":(M.achieve>=1?"up":"down"), ic:"crosshair"}
+    ];
+    $("metrics").innerHTML=c.map(function(x,i){
+      if(i===0){
+        return '<div class="metric hero"><div class="k">'+x.k+'</div>'
+          + '<div class="v">'+x.v+'</div>'
+          + '<div class="hero-row">'+chip+'<span class="n">'+x.n+'</span></div></div>';
+      }
+      return '<div class="metric"><span class="mi"><i data-lucide="'+x.ic+'"></i></span>'
+        + '<div class="k">'+x.k+'</div><div class="v '+x.cls+'">'+x.v+'</div>'
+        + '<div class="n">'+x.n+'</div></div>';
+    }).join("");
+  }
+
+  function renderChart(M){
+    var W=760,H=280,pad={t:16,r:16,b:26,l:58};
+    var iw=W-pad.l-pad.r, ih=H-pad.t-pad.b;
+    var rows=M.rows;
+    if(!rows.length || !isFinite(rows[rows.length-1].equity)){ $("chart").innerHTML=""; $("milestones").innerHTML=""; return; }
+    var reals=rows.filter(function(d){ return d.realEquity!==null; });
+
+    var lo=Math.min(S.modal, rows[0].equity), hi=rows[rows.length-1].equity;
+    rows.forEach(function(d){ if(d.equity<lo) lo=d.equity; if(d.equity>hi) hi=d.equity; });
+    reals.forEach(function(d){ if(d.realEquity<lo) lo=d.realEquity; if(d.realEquity>hi) hi=d.realEquity; });
+    var log=S.scale==="log";
+    if(log && lo<1) lo=1;
+    var f=log?function(v){return Math.log10(Math.max(v,lo));}:function(v){return v;};
+    var y0=log?f(lo):Math.min(0,lo), y1=f(hi); if(y1<=y0) y1=y0+1;
+    var Y=function(v){ return pad.t+ih-(f(v)-y0)/(y1-y0)*ih; };
+    var X=function(i){ return pad.l+(i/(rows.length-1||1))*iw; };
+
+    var ticks=[],i,e,tv,t;
+    if(log){ for(e=Math.floor(y0);e<=Math.ceil(y1);e++){ tv=Math.pow(10,e); if(tv>=lo*0.9&&tv<=hi*1.1) ticks.push(tv); } }
+    else { for(t=0;t<=4;t++) ticks.push(y0+(hi-y0)*t/4); }
+
+    var g="";
+    for(i=0;i<ticks.length;i++){
+      var yy=Y(ticks[i]);
+      g+='<line class="gline" x1="'+pad.l+'" y1="'+yy.toFixed(1)+'" x2="'+(W-pad.r)+'" y2="'+yy.toFixed(1)+'"/>'
+       + '<text class="axis-t" x="'+(pad.l-8)+'" y="'+(yy+3.5).toFixed(1)+'" text-anchor="end">'+compact(ticks[i])+'</text>';
+    }
+    var line="";
+    for(i=0;i<rows.length;i++) line+=(i?"L":"M")+X(i).toFixed(1)+","+Y(rows[i].equity).toFixed(1)+" ";
+    var area=line+"L"+X(rows.length-1).toFixed(1)+","+(pad.t+ih)+" L"+pad.l+","+(pad.t+ih)+" Z";
+
+    var rline="", rdots="";
+    for(i=0;i<reals.length;i++){
+      var xi=X(reals[i].day-1), yi=Y(reals[i].realEquity);
+      rline+=(i?"L":"M")+xi.toFixed(1)+","+yi.toFixed(1)+" ";
+      if(reals[i].logged) rdots+='<circle cx="'+xi.toFixed(1)+'" cy="'+yi.toFixed(1)+'" r="3" fill="#5B4BF0"><title>H'+reals[i].day+" \u00b7 "+usd(reals[i].realEquity)+'</title></circle>';
+    }
+    var lab="", step=Math.max(1,Math.round(rows.length/6));
+    for(i=0;i<rows.length;i+=step) lab+='<text class="axis-t" x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">H'+rows[i].day+'</text>';
+    var last=rows.length-1;
+
+    $("chart").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" class="fade" role="img" aria-label="Kurva equity target dan realisasi">'
+      +'<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1">'
+      +'<stop offset="0%" stop-color="#0EA36B" stop-opacity=".22"/><stop offset="100%" stop-color="#0EA36B" stop-opacity="0"/></linearGradient></defs>'
+      +g+lab
+      +'<path d="'+area+'" fill="url(#gr)"/>'
+      +'<path d="'+line+'" fill="none" stroke="#0EA36B" stroke-width="2" stroke-linejoin="round"/>'
+      +'<circle cx="'+X(last).toFixed(1)+'" cy="'+Y(rows[last].equity).toFixed(1)+'" r="4" fill="#0EA36B"/>'
+      +(rline?'<path d="'+rline+'" fill="none" stroke="#5B4BF0" stroke-width="2" stroke-linejoin="round"/>':"")
+      +rdots+'</svg>';
+
+    var out=[];
+    [10000,100000,1000000,10000000].forEach(function(mk){
+      if(mk<=S.modal) return;
+      for(var j=0;j<rows.length;j++){ if(rows[j].equity>=mk){ out.push('<span class="chip">'+compact(mk)+' \u00b7 H'+rows[j].day+'</span>'); break; } }
+    });
+    $("milestones").innerHTML=out.join("");
+  }
+
+  function renderLadder(){
+    var L=liq(),W=760,H=330,top=34,bot=H-30,cx=W/2;
+    var ps=[L.longLiq,L.longEntry,L.shortEntry,L.shortLiq,S.entryL+S.range,S.entryS-S.range];
+    var pmin=Math.min.apply(null,ps), pmax=Math.max.apply(null,ps);
+    var padP=(pmax-pmin)*0.10||1; pmin-=padP; pmax+=padP;
+    var Y=function(p){ return top+(pmax-p)/(pmax-pmin)*(bot-top); };
+    var laneW=250, lx=cx-26-laneW, rx=cx+26, s="";
+
+    s+='<line x1="'+cx+'" y1="'+top+'" x2="'+cx+'" y2="'+bot+'" stroke="#DFE0F2"/>';
+    for(var k=0;k<=5;k++){
+      var pv=pmin+(pmax-pmin)*k/5, yy=Y(pv);
+      s+='<line x1="'+(cx-4)+'" y1="'+yy.toFixed(1)+'" x2="'+(cx+4)+'" y2="'+yy.toFixed(1)+'" stroke="#DFE0F2"/>'
+       + '<text class="axis-t" x="'+cx+'" y="'+(yy-6).toFixed(1)+'" text-anchor="middle">'+pv.toFixed(1)+'</text>';
+    }
+    var yLE=Y(L.longEntry), yLL=Y(L.longLiq);
+    s+='<rect x="'+lx+'" y="'+yLE.toFixed(1)+'" width="'+laneW+'" height="'+Math.max(0,yLL-yLE).toFixed(1)+'" fill="#DEF5EA"/>'
+     + '<rect x="'+lx+'" y="'+yLL.toFixed(1)+'" width="'+laneW+'" height="'+Math.max(0,bot-yLL).toFixed(1)+'" fill="#FCE4E5"/>'
+     + '<line x1="'+lx+'" y1="'+yLE.toFixed(1)+'" x2="'+cx+'" y2="'+yLE.toFixed(1)+'" stroke="#0EA36B" stroke-width="2"/>'
+     + '<line x1="'+lx+'" y1="'+yLL.toFixed(1)+'" x2="'+cx+'" y2="'+yLL.toFixed(1)+'" stroke="#E5484D" stroke-width="2" stroke-dasharray="5 4"/>'
+     + '<text class="axis-t" x="'+(lx+6)+'" y="'+(yLE-7).toFixed(1)+'" style="font-size:11px;fill:#0EA36B;font-weight:500">Entry long '+L.longEntry.toFixed(2)+'</text>'
+     + '<text class="axis-t" x="'+(lx+6)+'" y="'+(yLL+15).toFixed(1)+'" style="font-size:11px;fill:#E5484D;font-weight:500">Likuidasi '+L.longLiq.toFixed(2)+'</text>'
+     + '<text class="axis-t" x="'+(lx+6)+'" y="'+((yLE+yLL)/2+4).toFixed(1)+'" style="font-size:12px;fill:#0EA36B;font-weight:600">\u2212'+L.longRange.toFixed(2)+' ('+pct(L.longPct,1)+')</text>'
+     + '<text class="axis-t" x="'+lx+'" y="'+(top-14)+'" style="font-family:var(--cond);font-size:11px;letter-spacing:.14em;fill:#9296B4;font-weight:600">LONG</text>';
+    var yT=Y(L.longEntry+S.range), bx=lx+laneW-14;
+    s+='<line x1="'+bx+'" y1="'+yT.toFixed(1)+'" x2="'+bx+'" y2="'+yLE.toFixed(1)+'" stroke="#D98A0B" stroke-width="1.5"/>'
+     + '<line x1="'+(bx-5)+'" y1="'+yT.toFixed(1)+'" x2="'+(bx+5)+'" y2="'+yT.toFixed(1)+'" stroke="#D98A0B" stroke-width="1.5"/>'
+     + '<text class="axis-t" x="'+(bx-9)+'" y="'+((yT+yLE)/2+4).toFixed(1)+'" text-anchor="end" style="font-size:11px;fill:#D98A0B;font-weight:500">range '+S.range.toFixed(1)+'</text>';
+
+    var ySE=Y(L.shortEntry), ySL=Y(L.shortLiq);
+    s+='<rect x="'+rx+'" y="'+ySL.toFixed(1)+'" width="'+laneW+'" height="'+Math.max(0,ySE-ySL).toFixed(1)+'" fill="#DEF5EA"/>'
+     + '<rect x="'+rx+'" y="'+top+'" width="'+laneW+'" height="'+Math.max(0,ySL-top).toFixed(1)+'" fill="#FCE4E5"/>'
+     + '<line x1="'+cx+'" y1="'+ySE.toFixed(1)+'" x2="'+(rx+laneW)+'" y2="'+ySE.toFixed(1)+'" stroke="#0EA36B" stroke-width="2"/>'
+     + '<line x1="'+cx+'" y1="'+ySL.toFixed(1)+'" x2="'+(rx+laneW)+'" y2="'+ySL.toFixed(1)+'" stroke="#E5484D" stroke-width="2" stroke-dasharray="5 4"/>'
+     + '<text class="axis-t" x="'+(rx+laneW-6)+'" y="'+(ySE+15).toFixed(1)+'" text-anchor="end" style="font-size:11px;fill:#0EA36B;font-weight:500">Entry short '+L.shortEntry.toFixed(2)+'</text>'
+     + '<text class="axis-t" x="'+(rx+laneW-6)+'" y="'+(ySL-7).toFixed(1)+'" text-anchor="end" style="font-size:11px;fill:#E5484D;font-weight:500">Likuidasi '+L.shortLiq.toFixed(2)+'</text>'
+     + '<text class="axis-t" x="'+(rx+laneW-6)+'" y="'+((ySE+ySL)/2+4).toFixed(1)+'" text-anchor="end" style="font-size:12px;fill:#0EA36B;font-weight:600">+'+L.shortRange.toFixed(2)+' ('+pct(L.shortPct,1)+')</text>'
+     + '<text class="axis-t" x="'+(rx+laneW)+'" y="'+(top-14)+'" text-anchor="end" style="font-family:var(--cond);font-size:11px;letter-spacing:.14em;fill:#9296B4;font-weight:600">SHORT</text>';
+    var yTs=Y(L.shortEntry-S.range), bxs=rx+14;
+    s+='<line x1="'+bxs+'" y1="'+ySE.toFixed(1)+'" x2="'+bxs+'" y2="'+yTs.toFixed(1)+'" stroke="#D98A0B" stroke-width="1.5"/>'
+     + '<line x1="'+(bxs-5)+'" y1="'+yTs.toFixed(1)+'" x2="'+(bxs+5)+'" y2="'+yTs.toFixed(1)+'" stroke="#D98A0B" stroke-width="1.5"/>'
+     + '<text class="axis-t" x="'+(bxs+9)+'" y="'+((yTs+ySE)/2+4).toFixed(1)+'" style="font-size:11px;fill:#D98A0B;font-weight:500">range '+S.range.toFixed(1)+'</text>';
+
+    $("ladder").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" class="fade" role="img" aria-label="Jarak entry ke likuidasi">'+s+'</svg>';
+    $("lad-sub").textContent="Leverage "+S.levL+"\u00d7 \u00b7 MMR "+pct(S.mmr,1);
+  }
+
+  function renderReal(M){
+    var avg = M.loggedDays ? M.realIn/M.loggedDays : 0;
+    var cells=[
+      {k:M.outCount?"Total (hari trading)":"Total realisasi", v:lmoney(M.realIn),
+       cls:M.realIn<0?"down":(M.realIn>0?"up":"")},
+      {k:"Rata-rata / hari", v:M.loggedDays?lmoney(avg):"\u2014", cls:avg<0?"down":(avg>0?"up":"")},
+      {k:"Hari tercatat", v:M.loggedDays+" / "+S.days, cls:""},
+      {k:"Target s/d H-"+(M.lastLogged||0), v:M.lastLogged?lmoney(M.targetSoFar):"\u2014", cls:""}
+    ];
+    $("sumstrip").innerHTML=cells.map(function(c){
+      return '<div><div class="k">'+c.k+'</div><div class="v '+c.cls+'">'+c.v+'</div></div>';
+    }).join("")
+    + (M.outCount ? '<div style="grid-column:1/-1;background:var(--ochre-tint);color:#6E5312;font-size:12px">'
+        +M.outCount+" catatan senilai "+lmoney(M.outSum)
+        +" jatuh di hari libur atau di luar rentang sesi, jadi tidak masuk hitungan compounding."
+        +"</div>" : "");
+
+    var sorted=ENTRIES.slice().sort(function(a,b){ return a.date<b.date?1:(a.date>b.date?-1:0); });
+    if(!sorted.length){
+      $("log").innerHTML='<div class="empty">Belum ada catatan. Pilih tanggal, isi profit (atau rugi, pakai tanda minus), lalu tekan Catat. Beberapa entri di tanggal yang sama otomatis dijumlahkan jadi profit hari itu.</div>';
+      return;
+    }
+    $("log").innerHTML=sorted.map(function(e){
+      var d=dayOf(e.date), inRange=(d!==null&&d>=1&&d<=S.days), p=pxLabel(e), sd=sdBadge(e);
+      var txt = p ? '<span class="px">'+p+"</span>"+(e.note?" \u00b7 "+esc(e.note):"")
+                  : (e.note?esc(e.note):(inRange?"Hari ke-"+d:""));
+      return '<div class="entry">'
+        + '<span class="dt">'+human(e.date)+'</span>'
+        + '<span class="amt '+(e.usd<0?"down":"up")+'">'+(e.usd>0?"+":"")+lmoney(e.usd)+'</span>'
+        + sd
+        + '<span class="nt">'+txt+'</span>'
+        + (inRange?"":'<span class="tag">luar rentang</span>')
+        + (isRO()?"":'<button class="x" data-id="'+esc(e.id)+'" title="Hapus catatan">\u00d7</button>')
+        + '</div>';
+    }).join("");
+    Array.prototype.forEach.call($("log").querySelectorAll(".x"),function(b){
+      b.addEventListener("click",function(){
+        var id=b.getAttribute("data-id");
+        ENTRIES=ENTRIES.filter(function(x){ return String(x.id)!==id; });
+        save(); render();
+      });
+    });
+  }
+
+  /* ---------- kalender P&L ---------- */
+  var MONTHS=["Januari","Februari","Maret","April","Mei","Juni","Juli",
+              "Agustus","September","Oktober","November","Desember"];
+  var WD1=["M","S","S","R","K","J","S"];          // Minggu .. Sabtu
+
+  function monKey(ds){ return ds.slice(0,7); }
+  function monShift(key,delta){
+    var y=+key.slice(0,4), m=+key.slice(5,7)-1+delta;
+    y+=Math.floor(m/12); m=((m%12)+12)%12;
+    return y+"-"+("0"+(m+1)).slice(-2);
+  }
+  function monLabel(key){ return MONTHS[+key.slice(5,7)-1]+" "+key.slice(0,4); }
+  function defaultMon(){
+    var t=todayISO();
+    if(t>=S.start && t<=S.end) return monKey(t);
+    return monKey(S.start);
+  }
+  function calCurVal(u){ return S.calCur==="usd" ? u : u*S.kurs; }
+  function calFull(u){ return S.calCur==="usd" ? usd(calCurVal(u),2) : idr(calCurVal(u)); }
+  function calShort(u){
+    var v=calCurVal(u), a=Math.abs(v), sg=v<0?"\u2212":"+", s;
+    if(a>=1e9) s=(a/1e9).toFixed(2)+"B";
+    else if(a>=1e6) s=(a/1e6).toFixed(2)+"M";
+    else if(a>=1e3) s=(a/1e3).toFixed(2)+"K";
+    else s=a.toFixed(S.calCur==="usd"?2:0);
+    return sg+s;
+  }
+
+  /* satu tanggal dianggap hari trading kecuali ditandai libur eksplisit */
+  function tradeOn(ds){ return S.wkTrade[ds]!==false; }
+  function inSession(ds){ return ds>=S.start && ds<=S.end; }
+  function entryCount(ds){
+    var n=0; ENTRIES.forEach(function(e){ if(e.date===ds) n++; });
+    return n;
+  }
+
+  var calMsg="", calMsgT=null;
+  function flashCal(t){
+    calMsg=t; clearTimeout(calMsgT);
+    calMsgT=setTimeout(function(){ calMsg=""; var el=$("cal-msg"); if(el) el.hidden=true; },4000);
+  }
+
+  function toggleTradeDay(ds){
+    if(isRO()) return;
+    if(!inSession(ds)){ flashCal("Tanggal ini di luar rentang sesi."); return; }
+    var on=tradeOn(ds), n=entryCount(ds);
+    if(on && n){
+      flashCal(human(ds)+" masih punya "+n+" catatan profit \u2014 hapus catatannya dulu kalau mau diliburkan.");
+      render(); return;
+    }
+    S.wkTrade[ds] = !on;
+    calMsg=""; save(); render();
+  }
+
+  function bulkMonth(mode){          // "wd" | "all" | "off"
+    if(isRO()) return;
+    var key=S.calMon||defaultMon();
+    var y=+key.slice(0,4), m=+key.slice(5,7)-1;
+    var dim=new Date(Date.UTC(y,m+1,0)).getUTCDate(), kept=0;
+    for(var d=1;d<=dim;d++){
+      var ds=key+"-"+("0"+d).slice(-2);
+      if(!inSession(ds)) continue;
+      var w=new Date(ds+"T00:00:00Z").getUTCDay();
+      var want = mode==="all" ? true : (mode==="wd" ? (w!==0&&w!==6) : false);
+      if(!want && entryCount(ds)){ kept++; continue; }   // jangan liburkan hari yg ada catatannya
+      S.wkTrade[ds]=want;
+    }
+    calMsg = kept ? kept+" tanggal dilewati karena sudah ada catatan profit." : "";
+    if(!calMsg) clearTimeout(calMsgT); else flashCal(calMsg);
+    save(); render();
+  }
+
+  function renderCal(){
+    if(!S.calMon) S.calMon=defaultMon();
+    var key=S.calMon, dayMode=(S.calMode==="day");
+    $("cal-mon").textContent=monLabel(key);
+    $("cal-title").textContent = dayMode ? "Kalender hari trading" : "Kalender P&L";
+    $("cal-cur-wrap").hidden = dayMode;
+    $("cal-bulk").hidden = !dayMode || isRO();
+    var msgEl=$("cal-msg");
+    msgEl.hidden = !calMsg; msgEl.textContent = calMsg;
+
+    /* profit per tanggal + equity awal bulan */
+    var byDate={}, notes={}, before=0, monTot=0, win=0, loss=0;
+    ENTRIES.forEach(function(e){
+      byDate[e.date]=(byDate[e.date]||0)+e.usd;
+      (notes[e.date]=notes[e.date]||[]).push(e);
+      if(monKey(e.date) < key) before+=e.usd;
+    });
+    var eqStart=S.modal+before;
+
+    var y=+key.slice(0,4), m=+key.slice(5,7)-1;
+    var first=new Date(Date.UTC(y,m,1)), dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+    var lead=first.getUTCDay(), today=todayISO();
+
+    var cells="", monTrade=0, monOff=0;
+    WD1.forEach(function(w){ cells+='<div class="cal-wd">'+w+"</div>"; });
+    for(var i=0;i<lead;i++) cells+='<div class="cal-cell blank"></div>';
+
+    for(var d=1;d<=dim;d++){
+      var ds=key+"-"+("0"+d).slice(-2);
+      var has=byDate[ds]!==undefined, v=byDate[ds]||0;
+      var inSes=inSession(ds);
+      var isTrade = DATEIDX[ds]!==undefined;
+      if(inSes){ if(isTrade) monTrade++; else monOff++; }
+      if(has){ monTot+=v; if(v>0) win++; else if(v<0) loss++; }
+
+      var cls=["cal-cell"], body, tip;
+
+      if(dayMode){
+        cls.push("dm", isTrade?"on":"libur");
+        if(!inSes) cls.push("out");
+        if(ds===today) cls.push("today");
+        var locked = !inSes || isRO() || (isTrade && has);
+        if(locked) cls.push("lock");
+        body='<span class="cd">'+d+'</span><span class="cflag">'+(isTrade?"Trade":"Libur")+"</span>"
+           +(has?'<span class="cdot" style="background:'+(v<0?"#E5484D":"#0EA36B")+'"></span>':"");
+        tip = !inSes ? "Di luar rentang sesi"
+            : isRO() ? "Sesi sudah diakhiri"
+            : (isTrade && has) ? human(ds)+" \u00b7 ada "+notes[ds].length+" catatan, tidak bisa diliburkan"
+            : human(ds)+" \u00b7 klik untuk jadikan "+(isTrade?"libur":"hari trading");
+      } else {
+        if(has) cls.push(v>0?"pos":(v<0?"neg":"flat"));
+        if(!inSes) cls.push("out");
+        if(inSes && !isTrade && !has) cls.push("off");
+        if(ds===today) cls.push("today");
+        body='<span class="cd">'+d+"</span>"+(has?'<span class="cv">'+calShort(v)+"</span>":"");
+        tip = has ? human(ds)+" \u00b7 "+calFull(v)+" \u00b7 "+notes[ds].length+" entri"
+                  : (inSes ? (isTrade?"Klik untuk catat profit "+human(ds):"Libur \u00b7 "+human(ds))
+                           : "Di luar rentang sesi");
+      }
+
+      cells+='<div class="'+cls.join(" ")+'"'+(inSes?' data-cd="'+ds+'"':"")
+        +' title="'+esc(tip)+'">'+body+"</div>";
+    }
+    $("cal-grid").innerHTML=cells;
+
+    if(dayMode){
+      $("cal-sum").innerHTML=
+         '<div><div class="k">Hari trading (bulan)</div><div class="v up">'+monTrade+"</div></div>"
+        +'<div><div class="k">Hari libur (bulan)</div><div class="v">'+monOff+"</div></div>"
+        +'<div><div class="k">Total sesi</div><div class="v">'+S.days+" hr \u00b7 "+SKIPPED+" libur</div></div>";
+      $("cal-foot").innerHTML=
+         '<span><i style="background:var(--jade-tint);border:1px solid #C3DED6"></i>Hari trading</span>'
+        +'<span><i class="hatch" style="border:1px solid var(--line)"></i>Libur</span>'
+        +'<span><i style="background:var(--jade);border-radius:50%"></i>Ada catatan profit</span>'
+        +'<span style="color:var(--ink3)">Klik tanggal untuk menukar trade &harr; libur. Hari libur dikeluarkan dari hitungan compounding.</span>';
+    } else {
+      var roi = eqStart>0 ? monTot/eqStart : null;
+      $("cal-sum").innerHTML=
+         '<div><div class="k">P&amp;L '+key.slice(5,7)+' ('+S.calCur.toUpperCase()+')</div>'
+        +'<div class="v '+(monTot<0?"down":(monTot>0?"up":""))+'">'+(monTot>0?"+":"")+calFull(monTot)+"</div></div>"
+        +'<div><div class="k">ROI</div><div class="v '+(monTot<0?"down":(monTot>0?"up":""))+'">'
+        +(roi===null?"\u2014":(roi>0?"+":"")+pct(roi,2))+"</div></div>"
+        +'<div><div class="k">Hari profit / rugi</div><div class="v">'+win+" / "+loss+"</div></div>";
+      $("cal-foot").innerHTML=
+         '<span><i style="background:var(--jade-tint);border:1px solid #C3DED6"></i>Profit</span>'
+        +'<span><i style="background:var(--brick-tint);border:1px solid #EBC9C6"></i>Rugi</span>'
+        +'<span><i style="background:var(--line2)"></i>Nol / impas</span>'
+        +'<span><i class="hatch" style="border:1px solid var(--line)"></i>Libur</span>'
+        +'<span style="color:var(--ink3)">Klik tanggal untuk mencatat atau melihat entrinya.</span>';
+    }
+
+    Array.prototype.forEach.call($("cal-grid").querySelectorAll("[data-cd]"),function(c){
+      c.addEventListener("click",function(){
+        var ds=c.getAttribute("data-cd");
+        if(S.calMode==="day"){ toggleTradeDay(ds); return; }
+        var day=dayOf(ds);
+        if(day){ S.tview="real"; S.openDay=(S.openDay===day)?null:day; }
+        if(!isRO()){
+          $("e-date").value=ds;
+          if(!day) $("e-amt").focus();
+        }
+        save(); render();
+        var tgt = day ? document.querySelector('tr[data-day="'+day+'"]') : $("e-date");
+        if(tgt) tgt.scrollIntoView({block:"center",behavior:"smooth"});
+      });
+    });
+  }
+
+  function detailRow(d){
+    var unit = S.cur==="usd" ? "USD" : "IDR";
+    var items;
+    if(!d.entries.length){
+      items='<div class="det-empty">Belum ada catatan untuk tanggal ini.</div>';
+    } else {
+      items=d.entries.map(function(e){
+        if(S.editId===e.id){
+          var shown = S.cur==="usd" ? Math.round(e.usd*100)/100 : Math.round(e.usd*S.kurs);
+          return '<div class="det-item editing" data-edit="'+esc(e.id)+'">'
+            +'<span class="in di-in"><input type="number" step="0.01" data-role="amt" value="'+shown+'"><span class="unit">'+unit+'</span></span>'
+            +'<select data-role="side">'
+            +'<option value=""'+(e.side?"":" selected")+'>\u2014</option>'
+            +'<option value="long"'+(e.side==="long"?" selected":"")+'>Long</option>'
+            +'<option value="short"'+(e.side==="short"?" selected":"")+'>Short</option>'
+            +'</select>'
+            +'<input class="di-p" type="number" step="0.01" data-role="entry" placeholder="Entry" value="'+(isFinite(e.entry)?e.entry:"")+'">'
+            +'<input class="di-p" type="number" step="0.01" data-role="exit" placeholder="Exit" value="'+(isFinite(e.exit)?e.exit:"")+'">'
+            +'<input type="text" data-role="note" maxlength="80" placeholder="Catatan" value="'+esc(e.note||"")+'">'
+            +'<button class="mini solid" data-act="save" data-id="'+esc(e.id)+'">Simpan</button>'
+            +'<button class="mini" data-act="cancel">Batal</button>'
+            +'</div>';
+        }
+        var p=pxLabel(e);
+        return '<div class="det-item">'
+          +'<span class="di-amt '+(e.usd<0?"down":"up")+'">'+(e.usd>0?"+":"")+money(e.usd)+'</span>'
+          +sdBadge(e)
+          +(p?'<span class="di-px">'+p+"</span>":"")
+          +'<span class="di-note">'+(e.note?esc(e.note):"\u2014")+'</span>'
+          +(isRO()?"":'<button class="mini" data-act="edit" data-id="'+esc(e.id)+'">Ubah</button>'
+          +'<button class="mini danger" data-act="del" data-id="'+esc(e.id)+'">Hapus</button>')
+          +'</div>';
+      }).join("");
+    }
+    var total = d.entries.reduce(function(a,e){ return a+e.usd; },0);
+    return '<tr class="detail"><td colspan="9"><div class="det">'
+      +'<div class="det-hd"><span>Catatan '+human(d.date)+'</span>'
+      +(d.entries.length?'<span class="det-sum '+(total<0?"down":"up")+'">'+(total>0?"+":"")+money(total)+' \u00b7 '+d.entries.length+' entri</span>':'')
+      +'</div>'+items
+      +(isRO()?"":'<button class="mini add" data-act="add" data-date="'+d.date+'">+ Tambah catatan di tanggal ini</button>')
+      +'</div></td></tr>';
+  }
+
+  /* rincian forecast per trade untuk satu hari rencana */
+  function planDetail(d,M){
+    var n=Math.max(1,Math.round(S.trades));
+    var eq=d.base, rows="", tGross=0, tFee=0, tNet=0;
+    for(var i=1;i<=n;i++){
+      var size    = eq*S.lev/S.price*S.pct;
+      var margin  = eq*S.pct;
+      var notion  = margin*S.lev;
+      var gross   = size*M.perTrade;
+      var fee     = size*S.cost;
+      var net     = gross-fee;
+      var end     = eq+net;
+      var roiMg   = margin>0 ? net/margin : NaN;
+      tGross+=gross; tFee+=fee; tNet+=net;
+      rows+='<tr><td class="pt-tr">Trade '+i+"</td>"
+        +"<td>"+money(eq)+"</td>"
+        +"<td>"+money(margin)+"</td>"
+        +"<td>"+num(size,size<100?3:2)+"</td>"
+        +"<td>"+money(notion)+"</td>"
+        +'<td class="up">+'+money(gross)+"</td>"
+        +'<td class="down">\u2212'+money(fee)+"</td>"
+        +'<td class="up">+'+money(net)+"</td>"
+        +"<td>"+(isFinite(roiMg)?pct(roiMg,2):"\u2014")+"</td>"
+        +"<td>"+money(end)+"</td></tr>";
+      eq=end;
+    }
+    var mg0    = d.base*S.pct;                      // margin yang dipasang di trade-1
+    var roiTot = mg0>0 ? tNet/mg0 : NaN;            // = (m-1)/pct
+    var foot='<tfoot><tr><td class="pt-tr">Total</td><td>'+money(d.base)+"</td>"
+      +"<td>"+money(mg0)+"</td><td>\u2014</td><td>\u2014</td>"
+      +'<td class="up">+'+money(tGross)+"</td>"
+      +'<td class="down">\u2212'+money(tFee)+"</td>"
+      +'<td class="up">+'+money(tNet)+"</td>"
+      +"<td>"+(isFinite(roiTot)?pct(roiTot,2):"\u2014")+"</td>"
+      +"<td>"+money(eq)+"</td></tr></tfoot>";
+
+    var meta="Range harian $"+S.range.toFixed(2)+" \u00f7 "+n+" trade = $"+M.perTrade.toFixed(3)
+      +"/trade \u00b7 biaya $"+S.cost.toFixed(2)+" \u2192 bersih $"+(M.perTrade-S.cost).toFixed(3)
+      +" \u00b7 leverage "+S.lev+"\u00d7 \u00b7 porsi modal "+pct(S.pct,0)
+      +" \u00b7 harga aset $"+S.price.toFixed(2);
+
+    return '<tr class="detail"><td colspan="7"><div class="det">'
+      +'<div class="det-hd"><span>Rincian per trade \u00b7 Hari '+d.day+" \u00b7 "+human(d.date)+"</span>"
+      +'<span class="det-sum up">'+n+" trade \u00b7 +"+money(tNet)+" ("+pct(M.roiDay,2)+")</span></div>"
+      +'<div class="pt-meta">'+esc(meta)+"</div>"
+      +'<div class="pt-wrap"><table class="pt"><thead><tr>'
+      +["Trade","Equity awal","Margin","Size (unit)","Nilai posisi","Gross","Biaya","Bersih","ROI margin","Equity akhir"]
+        .map(function(c){ return "<th>"+c+"</th>"; }).join("")
+      +"</tr></thead><tbody>"+rows+"</tbody>"+foot+"</table></div>"
+      +"</div></td></tr>";
+  }
+
+  function renderTable(M){
+    var marks={};
+    [10000,100000,1000000,10000000].forEach(function(mk){
+      if(mk<=S.modal) return;
+      for(var j=0;j<M.rows.length;j++){ if(M.rows[j].equity>=mk){ marks[j]=compact(mk); break; } }
+    });
+
+    if(S.tview==="plan"){
+      $("thead").innerHTML=["Hari","Tanggal","Equity","Profit/hari","Size trade","Profit/trade","Nilai posisi"]
+        .map(function(c){ return "<th>"+c+"</th>"; }).join("");
+      var phtml="";
+      M.rows.forEach(function(d,i){
+        var open=S.openDay===d.day;
+        var cls=["clk"]; if(d.logged) cls.push("has"); if(open) cls.push("open");
+        var caret='<span class="caret">'+(open?"\u25BE":"\u25B8")+'</span>';
+        phtml+='<tr class="'+cls.join(" ")+'" data-day="'+d.day+'">'
+          +"<td>"+caret+d.day+(marks[i]?'<span class="badge">'+marks[i]+'</span>':'')+"</td>"
+          +'<td class="d">'+human(d.date)+"</td>"
+          +"<td>"+money(d.equity)+"</td><td>"+money(d.profit)+"</td>"
+          +"<td>"+num(d.size,d.size<100?3:2)+"</td>"
+          +"<td>"+money(d.perTradeProfit)+"</td><td>"+money(d.value)+"</td></tr>";
+        if(open) phtml+=planDetail(d,M);
+      });
+      $("tbody").innerHTML=phtml;
+    } else {
+      $("thead").innerHTML=["Hari","Tanggal","Target profit","Realisasi","Selisih",
+                            "ROI equity","ROI margin","Equity realisasi","Capaian"]
+        .map(function(c){ return "<th>"+c+"</th>"; }).join("");
+      var html="";
+      M.rows.forEach(function(d){
+        var open=S.openDay===d.day;
+        var cls=["clk"];
+        if(d.logged) cls.push("has");
+        if(d.realEquity===null) cls.push("future");
+        if(open) cls.push("open");
+        var caret='<span class="caret">'+(open?"\u25BE":"\u25B8")+'</span>';
+        var n=d.entries.length;
+        var tally=n?'<span class="cnt">'+n+'</span>':'';
+
+        if(d.realEquity===null){
+          html+='<tr class="'+cls.join(" ")+'" data-day="'+d.day+'"><td>'+caret+d.day+tally+'</td>'
+            +'<td class="d">'+human(d.date)+"</td>"
+            +"<td>"+money(d.profit)+"</td>"
+            +"<td>\u2014</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>\u2014</td></tr>";
+        } else {
+          var real=d.real||0, diff=real-d.profit, cap=d.profit!==0?real/d.profit:null;
+          var rEq = (d.logged && d.realBase) ? real/d.realBase : null;
+          var rMg = (rEq!==null && S.pct>0) ? rEq/S.pct : null;
+          var roiCell=function(v){
+            if(v===null || !isFinite(v)) return "<td>\u2014</td>";
+            return '<td class="'+(v<0?"down":(v>0?"up":""))+'">'+(v>0?"+":"")+pct(v,2)+"</td>";
+          };
+          html+='<tr class="'+cls.join(" ")+'" data-day="'+d.day+'"><td>'+caret+d.day+tally+"</td>"
+            +'<td class="d">'+human(d.date)+"</td>"
+            +"<td>"+money(d.profit)+"</td>"
+            +'<td class="'+(real<0?"down":(real>0?"up":""))+'">'+(d.logged?money(real):"\u2014")+"</td>"
+            +'<td class="'+(diff<0?"down":"up")+'">'+(diff>0?"+":"")+money(diff)+"</td>"
+            +roiCell(rEq)+roiCell(rMg)
+            +"<td>"+money(d.realEquity)+"</td>"
+            +'<td class="'+(cap!==null&&cap>=1?"up":"down")+'">'+(cap===null?"\u2014":pct(cap,0))+"</td></tr>";
+        }
+        if(open) html+=detailRow(d);
+      });
+      $("tbody").innerHTML=html;
+    }
+  }
+
+  function render(){
+    var M=model();
+    renderSessions(M); applyRO();
+    $("days").value=S.days;
+    $("end").value=S.end;
+    $("d-cal").textContent = SKIPPED
+      ? CALDAYS+" hari kalender \u2212 "+SKIPPED+" hari libur = "+S.days+" hari trading"
+      : CALDAYS+" hari kalender, semua dipakai";
+    $("d-modalIdr").textContent="= "+idr(S.modal*S.kurs);
+    if(!$("sesform").hidden) updNsModalIdr();
+    $("d-perTrade").textContent="$"+M.perTrade.toFixed(3);
+    $("d-net").textContent="$"+(M.perTrade-S.cost).toFixed(3);
+    $("d-costPct").textContent=pct(S.cost/S.price,3);
+    $("d-roiMargin").textContent=pct(M.roiMargin,2);
+    $("d-roiEq").textContent=pct(M.rTrade,2);
+    $("d-roiDayMargin").textContent=isFinite(M.roiDayMargin)?pct(M.roiDayMargin,2):"\u2014";
+    renderMetrics(M); renderChart(M); renderReal(M); renderCal(); renderLadder(); renderTable(M);
+    if(window.__icons) window.__icons();
+  }
+
+  var numFields=["price","range","trades","lev","cost","modal","kurs","entryL","entryS","levL","mmr"];
+  function fillInputs(){
+    recalcDates();
+    numFields.forEach(function(id){ $(id).value=S[id]; });
+    $("days").value=S.days;
+    $("pct").value=Math.round(S.pct*100);
+    $("start").value=S.start;
+    $("end").value=S.end;
+    $("e-unit").textContent=S.inCur.toUpperCase();
+    updConv(); updDlt();
+    [["sc-lin","sc-log","scale","lin"],["cur-usd","cur-idr","cur","usd"],
+     ["tv-plan","tv-real","tview","plan"],["in-usd","in-idr","inCur","usd"],
+     ["cal-usd","cal-idr","calCur","usd"],
+     ["cal-m-pl","cal-m-day","calMode","pl"],["e-long","e-short","side","long"]].forEach(function(t){
+      var isA = S[t[2]]===t[3];
+      $(t[0]).setAttribute("aria-pressed", isA?"true":"false");
+      $(t[1]).setAttribute("aria-pressed", isA?"false":"true");
+    });
+  }
+
+  function seg(aId,bId,key,aVal,bVal,after){
+    var a=$(aId),b=$(bId);
+    function set(el,other,val){
+      S[key]=val; el.setAttribute("aria-pressed","true"); other.setAttribute("aria-pressed","false");
+      if(after) after(); save(); render();
+    }
+    a.addEventListener("click",function(){ set(a,b,aVal); });
+    b.addEventListener("click",function(){ set(b,a,bVal); });
+  }
+
+  function updConv(){
+    var el=$("e-conv"); if(!el) return;
+    var raw=parseFloat($("e-amt").value);
+    if(!isFinite(raw) || raw===0){ el.textContent=""; return; }
+    el.textContent = (S.inCur==="usd") ? "= "+idr(raw*S.kurs) : "= "+usd(raw/S.kurs,2);
+  }
+
+  /* "80.00 → 81.20" untuk ditampilkan di daftar catatan */
+  function pxLabel(e){
+    var a=isFinite(e.entry)?e.entry:null, b=isFinite(e.exit)?e.exit:null;
+    if(a===null && b===null) return "";
+    return (a===null?"?":num(a,2))+" \u2192 "+(b===null?"?":num(b,2));
+  }
+  function sdBadge(e){
+    if(e.side!=="long" && e.side!=="short") return "";
+    return '<span class="sd '+(e.side==="short"?"s":"l")+'">'+(e.side==="short"?"Short":"Long")+"</span>";
+  }
+  function updDlt(){
+    var el=$("e-dlt"); if(!el) return;
+    var a=parseFloat($("e-entry").value), b=parseFloat($("e-exit").value);
+    if(!isFinite(a) || !isFinite(b) || a<=0){ el.textContent=""; return; }
+    var d = S.side==="short" ? a-b : b-a;      // gerak harga searah posisi
+    el.textContent = (d>0?"+":d<0?"\u2212":"")+num(Math.abs(d),2)+" \u00b7 "+pct(Math.abs(d)/a,2);
+    el.className = "hint"+(d<0?" mut":"");
+  }
+
+  function addEntry(){
+    if(isRO()) return;
+    var date=$("e-date").value, raw=parseFloat($("e-amt").value);
+    if(!date){ $("e-date").focus(); return; }
+    if(!isFinite(raw)){ $("e-amt").focus(); return; }
+    var val = S.inCur==="usd" ? raw : raw/S.kurs;
+    var pe=parseFloat($("e-entry").value), px=parseFloat($("e-exit").value);
+    var rec = {
+      id: String(Date.now())+"-"+Math.random().toString(36).slice(2,7),
+      date: date, usd: val, note: $("e-note").value.trim()
+    };
+    if(isFinite(pe)) rec.entry=pe;
+    if(isFinite(px)) rec.exit=px;
+    rec.side = S.side;
+    ENTRIES.push(rec);
+    $("e-amt").value=""; $("e-note").value="";
+    $("e-entry").value=""; $("e-exit").value="";
+    updConv(); updDlt();
+    save(); render();
+    $("e-amt").focus();
+  }
+
+  function bind(){
+    numFields.forEach(function(id){
+      $(id).addEventListener("input",function(){
+        var v=parseFloat(this.value);
+        if(!isFinite(v)||v<0) return;
+        if(id==="days") v=Math.min(365,Math.max(1,Math.round(v)));
+        if(id==="trades") v=Math.max(1,Math.round(v));
+        if(id!=="cost" && id!=="mmr" && v<=0) return;
+        S[id]=v; save(); render();
+      });
+    });
+    $("pct").addEventListener("input",function(){
+      var v=parseFloat(this.value);
+      if(!isFinite(v)||v<=0) return;
+      S.pct=Math.min(100,v)/100; save(); render();
+    });
+    $("start").addEventListener("input",function(){
+      if(!this.value) return;
+      S.start=this.value;
+      if(Date.parse(S.end+"T00:00:00Z") < Date.parse(S.start+"T00:00:00Z")) S.end=S.start;
+      save(); render();
+    });
+    $("end").addEventListener("input",function(){
+      if(!this.value) return;
+      if(Date.parse(this.value+"T00:00:00Z") < Date.parse(S.start+"T00:00:00Z")){ this.value=S.end; return; }
+      S.end=this.value; save(); render();
+    });
+    $("sessel").addEventListener("change",function(){ switchSession(this.value); });
+    $("ses-new").addEventListener("click",function(){
+      if($("sesform").hidden) openNewForm(model()); else $("sesform").hidden=true;
+    });
+    $("ses-end").addEventListener("click",endSession);
+    $("ses-reopen").addEventListener("click",reopenSession);
+    $("ses-del").addEventListener("click",function(){
+      if(pendingDel===SID) deleteSession(SID); else armDelete(SID);
+    });
+    $("ns-create").addEventListener("click",createSession);
+    $("ns-cancel").addEventListener("click",function(){ $("sesform").hidden=true; $("ns-hint").textContent=""; });
+    $("ns-start").addEventListener("input",function(){
+      if(this.value && !$("ns-name").dataset.touched) $("ns-name").value=monthName(this.value);
+    });
+    $("ns-name").addEventListener("input",function(){ this.dataset.touched="1"; });
+    $("ns-modal").addEventListener("input",updNsModalIdr);
+
+    $("tbody").addEventListener("click",function(ev){
+      var btn = ev.target.closest ? ev.target.closest("[data-act]") : null;
+      if(btn){
+        if(isRO()) return;
+        var act=btn.getAttribute("data-act"), id=btn.getAttribute("data-id");
+        if(act==="edit"){ S.editId=id; render(); return; }
+        if(act==="cancel"){ S.editId=null; render(); return; }
+        if(act==="del"){
+          ENTRIES=ENTRIES.filter(function(x){ return String(x.id)!==id; });
+          S.editId=null; save(); render(); return;
+        }
+        if(act==="save"){
+          var box=btn.parentNode;
+          var raw=parseFloat(box.querySelector('[data-role=amt]').value);
+          var note=box.querySelector('[data-role=note]').value.trim();
+          var pe=parseFloat(box.querySelector('[data-role=entry]').value);
+          var pxv=parseFloat(box.querySelector('[data-role=exit]').value);
+          var sdv=box.querySelector('[data-role=side]').value;
+          if(isFinite(raw)){
+            ENTRIES.forEach(function(x){
+              if(String(x.id)!==id) return;
+              x.usd = S.cur==="usd" ? raw : raw/S.kurs; x.note=note;
+              if(isFinite(pe)) x.entry=pe; else delete x.entry;
+              if(isFinite(pxv)) x.exit=pxv; else delete x.exit;
+              if(sdv==="long"||sdv==="short") x.side=sdv; else delete x.side;
+            });
+          }
+          S.editId=null; save(); render(); return;
+        }
+        if(act==="add"){
+          $("e-date").value=btn.getAttribute("data-date");
+          $("e-amt").focus();
+          $("e-amt").scrollIntoView({block:"center",behavior:"smooth"});
+          return;
+        }
+      }
+      var row = ev.target.closest ? ev.target.closest("tr[data-day]") : null;
+      if(!row) return;
+      var day=parseInt(row.getAttribute("data-day"),10);
+      S.openDay = (S.openDay===day) ? null : day;
+      S.editId=null; render();
+    });
+
+    $("e-add").addEventListener("click",addEntry);
+    $("e-amt").addEventListener("keydown",function(ev){ if(ev.key==="Enter") addEntry(); });
+    $("e-amt").addEventListener("input",updConv);
+    $("e-note").addEventListener("keydown",function(ev){
+      if(ev.key==="Enter" && (ev.ctrlKey||ev.metaKey)){ ev.preventDefault(); addEntry(); }
+    });
+    $("e-entry").addEventListener("input",updDlt);
+    $("e-exit").addEventListener("input",updDlt);
+    $("e-entry").addEventListener("keydown",function(ev){ if(ev.key==="Enter") $("e-exit").focus(); });
+    $("e-exit").addEventListener("keydown",function(ev){ if(ev.key==="Enter") addEntry(); });
+
+    seg("sc-lin","sc-log","scale","lin","log");
+    seg("cur-usd","cur-idr","cur","usd","idr");
+    seg("tv-plan","tv-real","tview","plan","real");
+    seg("in-usd","in-idr","inCur","usd","idr",function(){ $("e-unit").textContent=S.inCur.toUpperCase(); updConv(); });
+    seg("cal-usd","cal-idr","calCur","usd","idr");
+    seg("e-long","e-short","side","long","short",updDlt);
+    seg("cal-m-pl","cal-m-day","calMode","pl","day",function(){ calMsg=""; });
+
+    $("cal-bulk-wd").addEventListener("click",function(){ bulkMonth("wd"); });
+    $("cal-bulk-all").addEventListener("click",function(){ bulkMonth("all"); });
+    $("cal-bulk-off").addEventListener("click",function(){ bulkMonth("off"); });
+
+    $("cal-prev").addEventListener("click",function(){
+      S.calMon=monShift(S.calMon||defaultMon(),-1); renderCal();
+    });
+    $("cal-next").addEventListener("click",function(){
+      S.calMon=monShift(S.calMon||defaultMon(),1); renderCal();
+    });
+    $("cal-now").addEventListener("click",function(){ S.calMon=defaultMon(); renderCal(); });
+
+    /* ---------- ekspor ---------- */
+    var DLQ=null;
+    function fmtSize(n){
+      return n<1024 ? n+" B" : (n<1048576 ? (n/1024).toFixed(2)+" KB" : (n/1048576).toFixed(2)+" MB");
+    }
+    function dlAsk(name,mime,text,note){
+      DLQ={name:name,mime:mime,text:text};
+      var json=mime.indexOf("json")>=0;
+      $("dl-ic").innerHTML='<i data-lucide="'+(json?"file-json":"file-spreadsheet")+'"></i>';
+      $("dl-name").textContent=name;
+      $("dl-l1").textContent=note||"";
+      $("dl-l2").textContent=fmtSize(text.length)+" \u00b7 "+(json?"JSON":"CSV");
+      var can=false;
+      try{
+        can = !!(navigator.share && navigator.canShare &&
+                 navigator.canShare({ files:[new File([text],name,{type:mime})] }));
+      }catch(e){ can=false; }
+      $("dl-share").hidden=!can;
+      $("dl-msg").textContent=""; $("dl-msg").className="g-msg";
+      $("dl-sheet").hidden=false;
+      if(window.__icons) window.__icons();
+    }
+    function dlClose(){ $("dl-sheet").hidden=true; DLQ=null; }
+    function dlMsg(t,bad){ $("dl-msg").textContent=t||""; $("dl-msg").className="g-msg"+(bad?" bad":""); }
+    $("dl-cancel").addEventListener("click",dlClose);
+    $("dl-sheet").addEventListener("click",function(ev){ if(ev.target===this) dlClose(); });
+    $("dl-go").addEventListener("click",function(){
+      if(!DLQ) return;
+      var q=DLQ; dlClose(); dl(q.name,q.mime,q.text);
+    });
+    $("dl-share").addEventListener("click",function(){
+      if(!DLQ) return;
+      var q=DLQ;
+      try{
+        navigator.share({ files:[new File([q.text],q.name,{type:q.mime})], title:q.name })
+          .then(dlClose).catch(function(){});
+      }catch(e){ dlMsg("Perangkat ini tidak mendukung berbagi berkas.",true); }
+    });
+    $("dl-copy").addEventListener("click",function(){
+      if(!DLQ) return;
+      var t=DLQ.text;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t)
+          .then(function(){ dlMsg("Isi berkas disalin ke papan klip."); })
+          .catch(function(){ dlMsg("Gagal menyalin.",true); });
+      } else dlMsg("Papan klip tidak tersedia di sini.",true);
+    });
+
+    function dl(name,mime,text){
+      var bom = mime.indexOf("csv")>=0 ? "\ufeff" : "";   // BOM hanya untuk CSV (Excel)
+      var blob=new Blob([bom+text],{type:mime+";charset=utf-8"});
+      var url=URL.createObjectURL(blob), a=document.createElement("a");
+      a.href=url; a.download=name; document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.parentNode.removeChild(a); },500);
+    }
+    function slug(){ return String(meta().name||"sesi").replace(/[^A-Za-z0-9\-]+/g,"_"); }
+    function csvLine(arr){
+      return arr.map(function(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }).join(",");
+    }
+    function n2(v){ return isFinite(v) ? Number(v).toFixed(2) : ""; }
+
+    function exportEntries(){
+      var rows=[csvLine(["tanggal","hari_ke","usd","idr","arah","entry","exit","catatan"])];
+      ENTRIES.slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); })
+        .forEach(function(e){
+          rows.push(csvLine([e.date, dayOf(e.date)||"", n2(e.usd), Math.round(e.usd*S.kurs),
+            e.side||"", isFinite(e.entry)?e.entry:"", isFinite(e.exit)?e.exit:"",
+            String(e.note||"").replace(/\s*\n\s*/g," / ")]));
+        });
+      dlAsk(slug()+"-catatan.csv","text/csv",rows.join("\r\n"),
+            ENTRIES.length+" entri \u00b7 sesi "+(meta().name||""));
+    }
+
+    function exportDaily(){
+      var M=model();
+      var rows=[csvLine(["hari","tanggal","target_profit_usd","equity_target_usd","realisasi_usd",
+                         "selisih_usd","equity_realisasi_usd","realisasi_idr","jumlah_entri","catatan"])];
+      M.rows.forEach(function(d){
+        var real=d.logged?d.real:null;
+        var notes=d.entries.map(function(e){ return String(e.note||"").replace(/\s*\n\s*/g," "); })
+                           .filter(Boolean).join(" | ");
+        rows.push(csvLine([d.day, d.date, n2(d.profit), n2(d.equity),
+          real===null?"":n2(real), real===null?"":n2(real-d.profit),
+          d.realEquity===null?"":n2(d.realEquity),
+          real===null?"":Math.round(real*S.kurs), d.entries.length, notes]));
+      });
+      rows.push(csvLine(["TOTAL","", n2(M.final-S.modal), n2(M.final), n2(M.realIn), "",
+                         n2(M.realEquity), Math.round(M.realIn*S.kurs), ENTRIES.length, ""]));
+      dlAsk(slug()+"-tabel-harian.csv","text/csv",rows.join("\r\n"),
+            M.rows.length+" hari \u00b7 sesi "+(meta().name||""));
+    }
+
+    function reportHTML(){
+      var M=model(), m=meta(), today=new Date();
+      var cetak=today.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"})
+                +" "+("0"+today.getHours()).slice(-2)+":"+("0"+today.getMinutes()).slice(-2);
+      function td(v,c){ return '<td'+(c?' class="'+c+'"':'')+'>'+v+'</td>'; }
+      var body="";
+      M.rows.forEach(function(d){
+        var real=d.logged?d.real:null, diff=real===null?null:real-d.profit;
+        var notes=d.entries.map(function(e){ return esc(String(e.note||"").replace(/\s*\n\s*/g," ")); })
+                           .filter(Boolean).join(" &middot; ");
+        body+='<tr'+(d.logged?' class="has"':'')+'>'
+          + td(d.day) + td(human(d.date),"l")
+          + td(usd(d.profit,2)) + td(usd(d.equity,2))
+          + td(real===null?"&mdash;":usd(real,2), real===null?"mut":(real<0?"neg":"pos"))
+          + td(diff===null?"&mdash;":(diff>0?"+":"")+usd(diff,2), diff===null?"mut":(diff<0?"neg":"pos"))
+          + td(d.realEquity===null?"&mdash;":usd(d.realEquity,2))
+          + td(notes||"&mdash;","l mut")
+          + '</tr>';
+      });
+      var cards=[
+        ["Modal awal", usd(S.modal,2), idr(S.modal*S.kurs)],
+        ["Equity realisasi", usd(M.realEquity,2), idr(M.realEquity*S.kurs)],
+        ["Total realisasi", (M.realIn>0?"+":"")+usd(M.realIn,2), M.loggedDays+" hari tercatat"],
+        ["Equity target H-"+S.days, usd(M.final,2), idr(M.final*S.kurs)],
+        ["ROI target / hari", pct(M.roiDay), S.trades+" trade \u00b7 compounding"],
+        ["Realisasi vs target", M.achieve===null?"\u2014":pct(M.achieve,0),
+         M.lastLogged?("s/d hari ke-"+M.lastLogged):"belum ada catatan"]
+      ].map(function(c){
+        return '<div class="c"><span>'+c[0]+'</span><b>'+c[1]+'</b><i>'+c[2]+'</i></div>';
+      }).join("");
+
+      return '<!doctype html><html lang="id"><meta charset="utf-8">'
+        + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        + '<title>Laporan '+esc(m.name||"Sesi")+'</title><style>'
+        + '*{box-sizing:border-box}body{margin:0;padding:28px 22px 40px;background:#F4F3FB;'
+        + 'font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#15172B;font-size:13px}'
+        + '.wrap{max-width:940px;margin:0 auto;background:#fff;border-radius:16px;padding:26px;'
+        + 'box-shadow:0 12px 30px -18px rgba(43,38,105,.5)}'
+        + 'h1{font-size:20px;margin:0 0 4px;letter-spacing:-.02em}'
+        + '.meta{color:#5C6180;font-size:12px;margin:0 0 18px;line-height:1.6}'
+        + '.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}'
+        + '.c{border:1px solid #E7E7F4;border-radius:12px;padding:11px 13px;background:#FAFAFF}'
+        + '.c span{display:block;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:#9296B4;font-weight:700}'
+        + '.c b{display:block;font-size:17px;margin-top:4px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}'
+        + '.c i{display:block;font-style:normal;font-size:11px;color:#9296B4;margin-top:2px}'
+        + 'table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}'
+        + 'th{text-align:right;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:#9296B4;'
+        + 'padding:8px 8px;border-bottom:1.5px solid #E7E7F4;white-space:nowrap}'
+        + 'td{text-align:right;padding:6px 8px;border-bottom:1px solid #F0F0F8;white-space:nowrap}'
+        + 'th.l,td.l{text-align:left}td.l.mut{white-space:normal;max-width:220px}'
+        + 'tr.has td{background:#F5F3FF}.pos{color:#0EA36B}.neg{color:#E5484D}.mut{color:#9296B4}'
+        + '.ft{margin-top:16px;font-size:10.5px;color:#9296B4;line-height:1.6}'
+        + '.bar{max-width:940px;margin:0 auto 14px;display:flex;gap:9px;justify-content:flex-end}'
+        + '.bar button{font:inherit;font-weight:700;font-size:12.5px;padding:10px 18px;border:0;border-radius:999px;'
+        + 'background:linear-gradient(135deg,#6C5CF5,#9B6BFF);color:#fff;cursor:pointer}'
+        + '@media print{body{background:#fff;padding:0}.wrap{box-shadow:none;padding:0;max-width:none}'
+        + '.bar{display:none}tr{page-break-inside:avoid}thead{display:table-header-group}}'
+        + '</style><div class="bar"><button onclick="window.print()">Cetak / Simpan PDF</button></div>'
+        + '<div class="wrap"><h1>Laporan Rencana &amp; Realisasi Trading</h1>'
+        + '<p class="meta"><b>'+esc(m.name||"Sesi")+'</b> \u00b7 '+human(S.start)+' \u2013 '+human(S.end)
+        + ' \u00b7 '+S.days+' hari trading \u00b7 status '+(m.status==="ended"?"selesai":"aktif")+'<br>'
+        + 'Harga aset '+usd(S.price,2)+' \u00b7 range harian '+usd(S.range,2)+' \u00b7 '+S.trades+' trade/hari \u00b7 '
+        + 'leverage '+S.lev+'\u00d7 \u00b7 porsi modal '+pct(S.pct,0)+' \u00b7 biaya '+usd(S.cost,2)+'/trade \u00b7 kurs '+idr(S.kurs)
+        + '<br>Dicetak '+cetak+'</p>'
+        + '<div class="cards">'+cards+'</div>'
+        + '<table><thead><tr><th>Hari</th><th class="l">Tanggal</th><th>Target profit</th>'
+        + '<th>Equity target</th><th>Realisasi</th><th>Selisih</th><th>Equity realisasi</th>'
+        + '<th class="l">Catatan</th></tr></thead><tbody>'+body+'</tbody></table>'
+        + '<p class="ft">Target dihitung compounding dari modal awal; setelah ada catatan, rencana harian '
+        + 'berpijak pada equity realisasi hari sebelumnya. Baris berlatar ungu adalah hari yang sudah dicatat.</p>'
+        + '</div></html>';
+    }
+
+    function exportReport(){
+      var html=reportHTML(), w=null;
+      try{ w=window.open("","_blank"); }catch(e){}
+      if(w && w.document){ w.document.open(); w.document.write(html); w.document.close(); }
+      else dl(slug()+"-laporan.html","text/html",html);
+    }
+
+
+    /* ---------- cadangan & impor ---------- */
+    function mmsg(t,bad){ var e=$("mig-msg"); e.textContent=t||""; e.className="g-msg"+(bad?" bad":""); }
+    function rtdb(){
+      if(!DBM || !APP) return null;
+      if(!FB.db){ try{ FB.db=DBM.getDatabase(APP); }catch(e){ return null; } }
+      return FB.db;
+    }
+    function migRows(){
+      return Array.prototype.slice.call(document.querySelectorAll("#mig-list input[data-id]"));
+    }
+    function migPicked(){
+      return migRows().filter(function(x){ return x.checked; }).map(function(x){ return x.getAttribute("data-id"); });
+    }
+    function renderMig(){
+      var ids=sessionIds();
+      if(!ids.length){ $("mig-list").innerHTML='<div class="empty">Belum ada sesi.</div>'; return; }
+      $("mig-list").innerHTML=ids.map(function(id){
+        var s2=SESSIONS[id], t=s2.total||0;
+        return '<label class="mig-it"><input type="checkbox" data-id="'+id+'" checked>'
+          + '<span class="mn">'+esc(s2.name||"Tanpa nama")
+          + '<small>'+(s2.start?human(s2.start)+" \u2013 "+human(s2.end||s2.start):"")
+          + " \u00b7 "+(s2.count||0)+" catatan"+(id===SID?" \u00b7 aktif":"")+'</small></span>'
+          + '<span class="mt '+(t<0?"down":(t>0?"up":""))+'">'+(t>0?"+":"")+usd(t,0)+'</span></label>';
+      }).join("");
+    }
+    function openMig(){
+      renderMig();
+      $("mig-sheet").hidden=false;
+      mmsg(MODE==="user" ? "Sumber: akun "+((AUTH&&AUTH.currentUser)?AUTH.currentUser.email:"")
+                         : "Mode tamu \u2014 hanya sesi aktif yang bisa diunduh, impor butuh akun.", MODE!=="user");
+      if(window.__icons) window.__icons();
+    }
+    function closeMig(){ $("mig-sheet").hidden=true; }
+
+    function localSession(){
+      var o={};
+      ENTRIES.forEach(function(e){
+        var v={ date:e.date, usd:e.usd, note:e.note||"" };
+        if(isFinite(e.entry)) v.entry=e.entry;
+        if(isFinite(e.exit))  v.exit =e.exit;
+        if(e.side) v.side=e.side;
+        o[String(e.id)]=v;
+      });
+      return { params:paramsObj(), entries:o };
+    }
+    function collectExport(ids){
+      var pay={ version:1, exported:new Date().toISOString(), index:{}, sessions:{} };
+      ids.forEach(function(id){ if(SESSIONS[id]) pay.index[id]=SESSIONS[id]; });
+      function withLocal(){
+        if(ids.indexOf(SID)>=0 && !pay.sessions[SID]) pay.sessions[SID]=localSession();
+        return pay;
+      }
+      var db = (MODE==="user" && UID) ? rtdb() : null;
+      if(!db) return Promise.resolve(withLocal());
+      return DBM.get(DBM.ref(db,"users/"+UID+"/sessions")).then(function(sn){
+        var v=sn.val()||{};
+        ids.forEach(function(id){ if(v[id]) pay.sessions[id]=v[id]; });
+        return withLocal();
+      }).catch(function(){ return withLocal(); });
+    }
+    function migDownload(){
+      var ids=migPicked();
+      if(!ids.length){ mmsg("Pilih minimal satu sesi.",true); return; }
+      mmsg("Menyiapkan berkas\u2026");
+      collectExport(ids).then(function(pay){
+        var n=Object.keys(pay.sessions).length;
+        var d=new Date(), stamp=d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);
+        var cat=0;
+        for(var kk in pay.sessions) cat+=Object.keys(pay.sessions[kk].entries||{}).length;
+        closeMig();
+        dlAsk("tradeplan-cadangan-"+stamp+".json","application/json",JSON.stringify(pay,null,2),
+              ids.length+" sesi \u00b7 "+cat+" catatan"+(n<ids.length?" \u00b7 "+(ids.length-n)+" tanpa rincian":""));
+      }).catch(function(e){
+        mmsg("Gagal: "+((e&&e.code)||(e&&e.message)||"tidak diketahui"),true);
+      });
+    }
+
+    function normalizePayload(v){
+      if(!v) return null;
+      var idx=v.index||null, ses=v.sessions||null;
+      if(!idx && !ses) return null;
+      return { index:idx||{}, sessions:ses||{} };
+    }
+    function writeToAccount(pay){
+      if(MODE!=="user" || !UID) return Promise.reject(new Error("Belum masuk"));
+      var db=rtdb(); if(!db) return Promise.reject(new Error("Firebase belum termuat"));
+      var idx=pay.index||{}, ses=pay.sessions||{}, merged={}, k, ids=[];
+      for(k in SESSIONS) merged[k]=SESSIONS[k];
+      for(k in idx) if(!merged[k]) merged[k]=idx[k];
+      for(k in ses) if(!SESSIONS[k]) ids.push(k);
+      var chain=Promise.resolve();
+      ids.forEach(function(id){
+        chain=chain.then(function(){ return DBM.set(DBM.ref(db,"users/"+UID+"/sessions/"+id), ses[id]); });
+      });
+      return chain.then(function(){
+        return DBM.set(DBM.ref(db,"users/"+UID+"/index"), merged);
+      }).then(function(){ return { sessions:ids.length, skipped:Object.keys(ses).length-ids.length }; });
+    }
+    var PENDING=null;
+    function impPicked(){
+      return Array.prototype.slice.call(document.querySelectorAll("#imp-list input[data-id]"))
+        .filter(function(x){ return x.checked && !x.disabled; })
+        .map(function(x){ return x.getAttribute("data-id"); });
+    }
+    function impCount(){
+      var n=impPicked().length;
+      $("imp-cnt").textContent=n+" akan diimpor";
+      $("imp-go").disabled=!n;
+    }
+    function openImport(pay,fname){
+      PENDING=pay;
+      var idx=pay.index||{}, ses=pay.sessions||{}, ids=Object.keys(idx);
+      Object.keys(ses).forEach(function(k){ if(ids.indexOf(k)<0) ids.push(k); });
+      $("imp-sub").textContent=fname+" \u00b7 "+ids.length+" sesi";
+      if(!ids.length){
+        $("imp-list").innerHTML='<div class="empty">Berkas tidak berisi sesi.</div>';
+      } else {
+        $("imp-list").innerHTML=ids.map(function(id){
+          var m=idx[id]||{}, ada=!!SESSIONS[id];
+          var cnt=ses[id] && ses[id].entries ? Object.keys(ses[id].entries).length : (m.count||0);
+          return '<label class="mig-it'+(ada?" dim":"")+'">'
+            + '<input type="checkbox" data-id="'+id+'"'+(ada?" disabled":" checked")+'>'
+            + '<span class="mn">'+esc(m.name||"Tanpa nama")
+            + '<small>'+(m.start?human(m.start)+" \u2013 "+human(m.end||m.start)+" \u00b7 ":"")
+            + cnt+' catatan</small></span>'
+            + '<span class="mtag '+(ada?"old":"new")+'">'+(ada?"sudah ada":"baru")+'</span></label>';
+        }).join("");
+      }
+      $("imp-msg").textContent="";
+      $("imp-msg").className="g-msg";
+      impCount();
+      $("imp-sheet").hidden=false;
+      if(window.__icons) window.__icons();
+    }
+    function closeImport(){ $("imp-sheet").hidden=true; PENDING=null; }
+    function runImport(){
+      if(!PENDING) return;
+      var pick=impPicked();
+      if(!pick.length) return;
+      var pay={ index:{}, sessions:{} };
+      pick.forEach(function(id){
+        if(PENDING.index[id]) pay.index[id]=PENDING.index[id];
+        if(PENDING.sessions[id]) pay.sessions[id]=PENDING.sessions[id];
+      });
+      $("imp-go").disabled=true;
+      $("imp-msg").textContent="Menulis ke akun\u2026"; $("imp-msg").className="g-msg";
+      writeToAccount(pay).then(function(r){
+        $("imp-msg").textContent=r.sessions+" sesi diimpor. Memuat ulang\u2026";
+        setTimeout(function(){ location.reload(); },1300);
+      }).catch(function(e){
+        $("imp-go").disabled=false;
+        $("imp-msg").textContent="Gagal: "+((e&&e.code)||(e&&e.message)||"tidak diketahui");
+        $("imp-msg").className="g-msg bad";
+      });
+    }
+    $("imp-list").addEventListener("change",impCount);
+    $("imp-cancel").addEventListener("click",closeImport);
+    $("imp-x").addEventListener("click",closeImport);
+    $("imp-go").addEventListener("click",runImport);
+    $("imp-sheet").addEventListener("click",function(ev){ if(ev.target===this) closeImport(); });
+
+    $("mig-file").addEventListener("change",function(){
+      var f=this.files && this.files[0]; this.value="";
+      if(!f) return;
+      var rd=new FileReader();
+      rd.onload=function(){
+        var pay;
+        try{ pay=normalizePayload(JSON.parse(String(rd.result).replace(/^\uFEFF/,""))); }catch(e){ pay=null; }
+        if(!pay){ mmsg("Berkas tidak dikenali.",true); return; }
+        mmsg("");
+        closeMig();
+        openImport(pay, f.name);
+      };
+      rd.onerror=function(){ mmsg("Berkas gagal dibaca.",true); };
+      rd.readAsText(f);
+    });
+    $("mig-dl").addEventListener("click",migDownload);
+    $("mig-imp").addEventListener("click",function(){
+      if(MODE!=="user"){ mmsg("Masuk dulu lewat tombol akun untuk mengimpor.",true); return; }
+      $("mig-file").click();
+    });
+    $("mig-all").addEventListener("click",function(){
+      var rows=migRows(), on=migPicked().length<rows.length;
+      rows.forEach(function(x){ x.checked=on; });
+      this.textContent = on ? "Kosongkan" : "Pilih semua";
+    });
+    $("mig-close").addEventListener("click",closeMig);
+    $("mig-sheet").addEventListener("click",function(ev){ if(ev.target===this) closeMig(); });
+
+    var sheet=$("xp-sheet");
+    function openSheet(){
+      var M=model();
+      $("xp-sub").textContent=(meta().name||"Sesi")+" \u00b7 "+S.days+" hari \u00b7 "+ENTRIES.length+" catatan";
+      sheet.hidden=false;
+      if(window.__icons) window.__icons();
+    }
+    function closeSheet(){ sheet.hidden=true; }
+    $("qa-export").addEventListener("click",openSheet);
+    $("xp-close").addEventListener("click",closeSheet);
+    sheet.addEventListener("click",function(ev){
+      if(ev.target===sheet){ closeSheet(); return; }
+      var b=ev.target.closest ? ev.target.closest("[data-x]") : null;
+      if(!b) return;
+      var k=b.getAttribute("data-x");
+      closeSheet();
+      if(k==="legacy") openMig();
+      else if(k==="report") exportReport();
+      else if(k==="daily") exportDaily();
+      else exportEntries();
+    });
+    document.addEventListener("keydown",function(ev){ if(ev.key==="Escape"){ closeSheet(); closeAcct(); closeMig(); closeImport(); dlClose(); } });
+  }
+
+  bootAuth();
+})();
+</script>
+
+</html>

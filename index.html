@@ -531,10 +531,11 @@
   /* ---------- gerbang login ---------- */
   body.gated{overflow:hidden}
   body.gated .dock{display:none}
-  .gate{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;
+  .gate{position:fixed;left:0;top:0;width:100%;height:var(--vh,100vh);
+        z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;
         background:linear-gradient(170deg,#EDEBFF 0%,#F7F6FF 34%,#FFF6F2 68%,#EFF1FF 100%)}
   .gate[hidden]{display:none}
-  .gate-bd{width:100%;max-width:390px;max-height:calc(100vh - 40px);overflow-y:auto;background:rgba(255,255,255,.82);border:1px solid var(--edge);
+  .gate-bd{width:100%;max-width:390px;max-height:calc(var(--vh,100vh) - 40px);overflow-y:auto;background:rgba(255,255,255,.82);border:1px solid var(--edge);
            border-radius:var(--r);box-shadow:0 30px 60px -22px rgba(43,38,105,.5);
            backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:24px;position:relative}
   .gate-lg{width:52px;height:52px;border-radius:18px;background:var(--grad);color:#fff;display:grid;
@@ -667,14 +668,15 @@
               white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 
   /* ---------- panel ekspor ---------- */
-  .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  .sheet{position:fixed;left:0;top:0;width:100%;height:var(--vh,100vh);
+         z-index:60;display:flex;align-items:center;justify-content:center;
          padding:18px;background:rgba(21,23,43,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
          overflow:auto;overscroll-behavior:contain}
   .sheet[hidden]{display:none}
   .sheet-bd{width:100%;max-width:430px;background:rgba(255,255,255,.9);border:1px solid var(--edge);
             border-radius:var(--r);box-shadow:0 30px 60px -22px rgba(43,38,105,.6);
             backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:18px;
-            animation:fade .22s ease;max-height:calc(100vh - 36px);overflow-y:auto;
+            animation:fade .22s ease;max-height:calc(var(--vh,100vh) - 36px);overflow-y:auto;
             overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:auto}
   .sheet-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
   .sheet-hd h3{margin:0;font-size:15px;font-weight:800;letter-spacing:-.02em}
@@ -1256,6 +1258,21 @@
 </nav>
 
 <script>
+/* tinggi layar yang benar-benar terlihat (100vh di Android mengukur layar tanpa bilah alamat) */
+(function(){
+  function vh(){
+    var h=(window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
+    if(h) document.documentElement.style.setProperty("--vh", Math.round(h)+"px");
+  }
+  vh();
+  window.addEventListener("resize",vh);
+  window.addEventListener("orientationchange",function(){ setTimeout(vh,180); });
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",vh);
+    window.visualViewport.addEventListener("scroll",vh);
+  }
+})();
+
 /* ikon: render sekali, lalu segarkan lagi tiap kali isi kartu diperbarui */
 (function(){
   var t=null;

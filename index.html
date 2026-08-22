@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EFEDFF">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns="http://www.w3.org/2000/svg"%20viewBox="0%200%2064%2064"%3E%3Cdefs%3E%3ClinearGradient%20id="g"%20x1="0"%20y1="0"%20x2="1"%20y2="1"%3E%3Cstop%20offset="0"%20stop-color="%236C5CF5"/%3E%3Cstop%20offset="1"%20stop-color="%239B6BFF"/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width="64"%20height="64"%20rx="16"%20fill="url(%23g)"/%3E%3Crect%20x="17"%20y="22"%20width="7"%20height="20"%20rx="3.5"%20fill="%23fff"/%3E%3Crect%20x="28.5"%20y="14"%20width="7"%20height="36"%20rx="3.5"%20fill="%23fff"/%3E%3Crect%20x="40"%20y="19"%20width="7"%20height="26"%20rx="3.5"%20fill="%23fff"/%3E%3C/svg%3E">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Trade Plan">
@@ -341,6 +343,8 @@
   .seg.side-seg button{flex:1;padding:8px 10px}
   .seg.side-seg #e-long[aria-pressed=true]{background:var(--jade);color:#fff}
   .seg.side-seg #e-short[aria-pressed=true]{background:var(--brick);color:#fff}
+  .seg.side-seg #sm-long[aria-pressed=true]{background:var(--jade);color:#fff}
+  .seg.side-seg #sm-short[aria-pressed=true]{background:var(--brick);color:#fff}
   .logform > button.btn{grid-column:1/-1;justify-self:end;align-self:start;min-width:190px;margin-top:2px}
   @media(max-width:780px){
     .logform{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -629,6 +633,37 @@
   .cl-foot{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;padding-top:13px;
            border-top:1px solid var(--line2)}
   .cl-foot .g-link{display:inline-flex;align-items:center;gap:6px}
+
+  .cl-tabs{width:100%;margin-bottom:13px}
+  .cl-tabs button{flex:1}
+  .sim-row{margin-bottom:11px}
+  .sim-row.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sim-par{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:13px 0}
+  .sim-par div{background:rgba(21,23,43,.045);border-radius:11px;padding:8px 9px;min-width:0}
+  .sim-par .pk{display:block;font-size:8.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+               color:var(--ink3);margin-bottom:2px}
+  .sim-par b{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--ink2);
+             white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .sim-out{background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.95);border-radius:18px;
+           padding:14px 16px;text-align:right;box-shadow:inset 0 2px 5px rgba(21,23,43,.05)}
+  .sim-out .sk{display:block;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+               color:var(--ink3)}
+  .sim-out b{display:block;font-family:var(--sans);font-size:clamp(26px,7.5vw,32px);font-weight:800;
+             letter-spacing:-.035em;line-height:1.15;margin-top:3px;font-variant-numeric:tabular-nums}
+  .sim-out b.up{color:var(--jade)} .sim-out b.down{color:var(--brick)}
+  .sim-out .si{display:block;font-family:var(--mono);font-size:12px;color:var(--ink2);margin-top:3px}
+  .sim-out .sp{display:inline-block;margin-top:8px;border-radius:999px;padding:4px 11px;
+               font-family:var(--mono);font-size:11px;font-weight:700}
+  .sim-out .sp.up{background:var(--jade-tint);color:#0a7d52}
+  .sim-out .sp.down{background:var(--brick-tint);color:#B93338}
+  .sim-out .sp.flat{background:rgba(21,23,43,.06);color:var(--ink3)}
+  .sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .sim-grid div{background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);border-radius:13px;
+                padding:9px 11px;min-width:0}
+  .sim-grid .gk{display:block;font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+                color:var(--ink3);margin-bottom:2px}
+  .sim-grid b{font-family:var(--mono);font-size:12.5px;font-weight:600;letter-spacing:-.02em;
+              white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 
   /* ---------- panel ekspor ---------- */
   .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
@@ -1032,6 +1067,11 @@
       <div class="ac-lab" style="margin:0">Kalkulator</div>
       <button class="sheet-x" id="cl-x" aria-label="Tutup">&times;</button>
     </div>
+    <div class="seg cl-tabs" role="group" aria-label="Mode kalkulator">
+      <button id="cl-t-num" aria-pressed="true">Angka</button>
+      <button id="cl-t-sim" aria-pressed="false">Simulasi</button>
+    </div>
+    <div id="cl-pane-num">
     <div class="cl-disp">
       <div class="cl-expr" id="cl-expr">&nbsp;</div>
       <div class="cl-out" id="cl-out">0</div>
@@ -1058,6 +1098,32 @@
       <button class="k" data-k=".">,</button>
       <button class="k eq" data-k="=">=</button>
     </div>
+    </div>
+
+    <div id="cl-pane-sim" hidden>
+      <div class="sim-row">
+        <div class="field"><span class="lab2">Arah</span>
+          <div class="seg side-seg" role="group" aria-label="Arah posisi">
+            <button type="button" id="sm-long" aria-pressed="true">Long</button>
+            <button type="button" id="sm-short" aria-pressed="false">Short</button>
+          </div></div>
+      </div>
+      <div class="sim-row two">
+        <div class="field"><label for="sm-entry">Harga entry</label>
+          <div class="in"><input class="pad" type="number" id="sm-entry" step="0.01"><span class="unit">USD</span></div></div>
+        <div class="field"><label for="sm-exit">Harga exit</label>
+          <div class="in"><input class="pad" type="number" id="sm-exit" step="0.01"><span class="unit">USD</span></div></div>
+      </div>
+      <div class="sim-par" id="sm-par"></div>
+      <div class="sim-out">
+        <span class="sk">Estimasi profit bersih</span>
+        <b id="sm-usd">$0.00</b>
+        <span class="si" id="sm-idr">Rp0</span>
+        <span class="sp" id="sm-pct">0.00% dari margin</span>
+      </div>
+      <div class="sim-grid" id="sm-detail"></div>
+    </div>
+
     <div class="cl-foot">
       <button class="g-link" id="cl-send"><i data-lucide="corner-down-left"></i> Kirim ke Profit / rugi</button>
       <button class="g-link mut" id="cl-copy"><i data-lucide="copy"></i> Salin</button>
@@ -1431,7 +1497,104 @@
       var b=ev.target.closest("[data-k]"); if(!b) return;
       press(b.getAttribute("data-k"));
     });
-    function open(){ sheet.hidden=false; show(); if(window.__icons) window.__icons(); }
+    /* ---- simulasi posisi ---- */
+    var simSide="long", simInit=false;
+    function P(){
+      var d={modal:2500,pct:50,lev:6,kurs:17900,cost:0,price:80,range:3,side:"long"};
+      try{ return window.__params ? window.__params() : d; }catch(e){ return d; }
+    }
+    function nUSD(v,dec){
+      var n=Math.abs(v), sign=v<0?"\u2212":"";
+      return sign+"$"+n.toLocaleString("en-US",{minimumFractionDigits:dec===undefined?2:dec,
+                                                maximumFractionDigits:dec===undefined?2:dec});
+    }
+    function nIDR(v){
+      return (v<0?"\u2212":"")+"Rp"+Math.round(Math.abs(v)).toLocaleString("id-ID");
+    }
+    function nPct(v,dec){ return (v*100).toFixed(dec===undefined?2:dec)+"%"; }
+    function simSet(side){
+      simSide=side;
+      $c("sm-long").setAttribute("aria-pressed", side==="long"?"true":"false");
+      $c("sm-short").setAttribute("aria-pressed", side==="short"?"true":"false");
+      simCalc();
+    }
+    function $c(id){ return document.getElementById(id); }
+    function simPrefill(){
+      var p=P();
+      if(!simInit){
+        simSide = p.side==="short" ? "short" : "long";
+        $c("sm-long").setAttribute("aria-pressed", simSide==="long"?"true":"false");
+        $c("sm-short").setAttribute("aria-pressed", simSide==="short"?"true":"false");
+        simInit=true;
+      }
+      if(!$c("sm-entry").value) $c("sm-entry").value = p.price;
+      if(!$c("sm-exit").value)
+        $c("sm-exit").value = (simSide==="long" ? p.price + p.range : p.price - p.range).toFixed(2);
+    }
+    function simCalc(){
+      var p=P();
+      var entry=parseFloat($c("sm-entry").value), exit=parseFloat($c("sm-exit").value);
+      var pf = p.pct>1 ? p.pct/100 : p.pct;   // parameter disimpan sebagai pecahan
+      var margin = p.modal * pf;
+      var notional = margin * p.lev;
+
+      $c("sm-par").innerHTML=[
+        ["Modal", nUSD(p.modal,0)],
+        ["Porsi", (Math.round((p.pct>1?p.pct:p.pct*100)*100)/100)+"%"],
+        ["Leverage", p.lev+"\u00d7"],
+        ["Kurs", nIDR(p.kurs)]
+      ].map(function(x){ return '<div><span class="pk">'+x[0]+'</span><b>'+x[1]+'</b></div>'; }).join("");
+
+      var ok = isFinite(entry) && entry>0 && isFinite(exit) && exit>0;
+      var qty = ok ? notional/entry : 0;
+      var move = ok ? (exit-entry)/entry : 0;
+      var dir  = simSide==="short" ? -1 : 1;
+      var gross= ok ? (exit-entry)*dir*qty : 0;
+      var fee  = ok ? (p.cost||0)*qty : 0;
+      var net  = gross - fee;
+      var roiM = margin>0 ? net/margin : 0;
+      var roiE = p.modal>0 ? net/p.modal : 0;
+
+      var cls = !ok ? "" : (net>0?"up":(net<0?"down":""));
+      var b=$c("sm-usd");
+      b.className=cls;
+      b.textContent = ok ? nUSD(net) : "\u2014";
+      $c("sm-idr").textContent = ok ? nIDR(net*p.kurs) : "\u2014";
+      var sp=$c("sm-pct");
+      sp.className="sp "+(ok?(net>0?"up":(net<0?"down":"flat")):"flat");
+      sp.textContent = ok ? (net>0?"+":"")+nPct(roiM)+" dari margin" : "isi harga entry & exit";
+
+      $c("sm-detail").innerHTML=[
+        ["Gerak harga", ok?((move>0?"+":"")+nPct(move)):"\u2014"],
+        ["ROI equity", ok?((net>0?"+":"")+nPct(roiE)):"\u2014"],
+        ["Margin dipakai", nUSD(margin,2)],
+        ["Nilai posisi", nUSD(notional,2)],
+        ["Ukuran", ok?qty.toFixed(3)+" unit":"\u2014"],
+        ["Profit kotor", ok?nUSD(gross):"\u2014"],
+        ["Biaya", ok?nUSD(fee):"\u2014"],
+        ["Profit bersih", ok?nUSD(net):"\u2014"]
+      ].map(function(x){ return '<div><span class="gk">'+x[0]+'</span><b>'+x[1]+'</b></div>'; }).join("");
+
+      SIMNET = ok ? net : null;
+    }
+    var SIMNET=null, tab="num";
+    function setTab(t){
+      tab=t;
+      $c("cl-t-num").setAttribute("aria-pressed", t==="num"?"true":"false");
+      $c("cl-t-sim").setAttribute("aria-pressed", t==="sim"?"true":"false");
+      $c("cl-pane-num").hidden = t!=="num";
+      $c("cl-pane-sim").hidden = t!=="sim";
+      if(t==="sim"){ simPrefill(); simCalc(); }
+      msg.textContent="";
+    }
+    $c("cl-t-num").addEventListener("click",function(){ setTab("num"); });
+    $c("cl-t-sim").addEventListener("click",function(){ setTab("sim"); });
+    $c("sm-long").addEventListener("click",function(){ simSet("long"); });
+    $c("sm-short").addEventListener("click",function(){ simSet("short"); });
+    $c("sm-entry").addEventListener("input",simCalc);
+    $c("sm-exit").addEventListener("input",simCalc);
+
+    function open(){ sheet.hidden=false; if(tab==="sim"){ simPrefill(); simCalc(); } else show(); if(window.__icons) window.__icons(); }
     function close(){ sheet.hidden=true; }
     document.getElementById("qa-calc").addEventListener("click",open);
     document.getElementById("cl-x").addEventListener("click",close);
@@ -1440,6 +1603,7 @@
       if(sheet.hidden) return;
       var k=ev.key;
       if(k==="Escape"){ close(); return; }
+      if(tab!=="num") return;
       if(/^[0-9]$/.test(k)) press(k);
       else if(k==="."||k===",") press(".");
       else if(k==="+"||k==="-"||k==="*"||k==="/") press(k);
@@ -1455,15 +1619,20 @@
       if(!amt || amt.disabled){
         msg.textContent="Kolom profit sedang terkunci (sesi diakhiri)."; msg.className="g-msg bad"; return;
       }
-      amt.value=String(parseFloat(cur)||0);
+      var val = (tab==="sim") ? SIMNET : parseFloat(cur);
+      if(val===null || !isFinite(val)){
+        msg.textContent="Isi harga entry dan exit dulu."; msg.className="g-msg bad"; return;
+      }
+      amt.value=String(Math.round(val*100)/100);
       amt.dispatchEvent(new Event("input",{bubbles:true}));
       close();
       document.getElementById("sec-log").scrollIntoView({behavior:"smooth",block:"start"});
       setTimeout(function(){ amt.focus({preventScroll:true}); },420);
     });
     document.getElementById("cl-copy").addEventListener("click",function(){
+      var txt = (tab==="sim" && SIMNET!==null) ? String(Math.round(SIMNET*100)/100) : cur;
       if(navigator.clipboard && navigator.clipboard.writeText){
-        navigator.clipboard.writeText(cur).then(function(){
+        navigator.clipboard.writeText(txt).then(function(){
           msg.textContent="Hasil disalin."; msg.className="g-msg";
         }).catch(function(){ msg.textContent="Gagal menyalin."; msg.className="g-msg bad"; });
       } else { msg.textContent="Papan klip tidak tersedia."; msg.className="g-msg bad"; }
@@ -3459,6 +3628,12 @@
     setInterval(function(){ if(MODE==="user" && FB.err && !FB.retryT) scheduleRetry(); },20000);
     $("sync").addEventListener("click",function(){ if(MODE==="user") revive(); });
     $("sync").style.cursor="pointer";
+
+    /* jembatan parameter untuk kalkulator */
+    window.__params = function(){
+      return { modal:S.modal, pct:S.pct, lev:S.lev, kurs:S.kurs, cost:S.cost,
+               price:S.price, range:S.range, side:S.side };
+    };
 
     /* jembatan preferensi grafik pasar */
     window.__tvPref = {

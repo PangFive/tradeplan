@@ -1298,14 +1298,16 @@
 </nav>
 
 <script>
-/* pita harga realtime dari Bybit (WebSocket publik, tanpa kunci API) */
+/* pita harga realtime: beberapa sumber, berpindah otomatis kalau satu diblokir */
 (function(){
   var track=document.getElementById("tk-track"), dot=document.getElementById("tk-dot");
   if(!track) return;
 
-  var COINS=["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT",
-             "DOGEUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","SUIUSDT"];
-  var cells={}, state={}, ws=null, ping=null, tries=0, poll=null, dead=false;
+  var COINS=["BTC","ETH","SOL","BNB","XRP","DOGE","ADA","AVAX","LINK","SUI"];
+  var CG={BTC:"bitcoin",ETH:"ethereum",SOL:"solana",BNB:"binancecoin",XRP:"ripple",
+          DOGE:"dogecoin",ADA:"cardano",AVAX:"avalanche-2",LINK:"chainlink",SUI:"sui"};
+  var cells={}, state={}, ws=null, ping=null, watch=null, poll=null;
+  var srcIdx=0, alive=false, paused=false;
 
   function fmt(v){
     var n=Math.abs(v);
@@ -1315,29 +1317,28 @@
   function build(){
     function set(){
       var wrap=document.createElement("div"); wrap.className="tk-set";
-      COINS.forEach(function(sym){
+      COINS.forEach(function(c){
         var it=document.createElement("span");
-        it.className="tk-i"; it.setAttribute("data-sym",sym);
-        var s=document.createElement("b"); s.className="tk-s"; s.textContent=sym.replace("USDT","");
+        it.className="tk-i"; it.setAttribute("data-sym",c+"USDT");
+        var s=document.createElement("b"); s.className="tk-s"; s.textContent=c;
         var p=document.createElement("span"); p.className="tk-p"; p.textContent="\u2014";
-        var c=document.createElement("span"); c.className="tk-c flat"; c.textContent="\u00b7\u00b7";
-        it.appendChild(s); it.appendChild(p); it.appendChild(c);
+        var ch=document.createElement("span"); ch.className="tk-c flat"; ch.textContent="\u00b7\u00b7";
+        it.appendChild(s); it.appendChild(p); it.appendChild(ch);
         wrap.appendChild(it);
-        (cells[sym]=cells[sym]||[]).push({p:p,c:c});
+        (cells[c]=cells[c]||[]).push({p:p,c:ch});
       });
       return wrap;
     }
-    track.appendChild(set()); track.appendChild(set());   // dua salinan untuk gulir mulus
+    track.appendChild(set()); track.appendChild(set());
   }
-  function paint(sym){
-    var st=state[sym], list=cells[sym];
-    if(!st || !list) return;
+  function paint(c){
+    var st=state[c], list=cells[c];
+    if(!st||!list) return;
     list.forEach(function(el){
       if(isFinite(st.last)){
         el.p.textContent=fmt(st.last);
         if(st.dir){
-          el.p.classList.remove("flash-up","flash-dn");
-          void el.p.offsetWidth;
+          el.p.classList.remove("flash-up","flash-dn"); void el.p.offsetWidth;
           el.p.classList.add(st.dir>0?"flash-up":"flash-dn");
           setTimeout(function(){ el.p.classList.remove("flash-up","flash-dn"); },700);
         }
@@ -1349,60 +1350,149 @@
       }
     });
   }
-  function take(d){
-    if(!d || !d.symbol) return;
-    var sym=d.symbol, st=state[sym]||(state[sym]={last:NaN,pcnt:NaN});
-    if(d.lastPrice!==undefined){
-      var v=parseFloat(d.lastPrice);
-      st.dir = isFinite(st.last) ? (v>st.last?1:(v<st.last?-1:0)) : 0;
-      st.last=v;
+  function feed(coin,last,pcnt){
+    if(!coin || cells[coin]===undefined) return;
+    var st=state[coin]||(state[coin]={last:NaN,pcnt:NaN});
+    if(isFinite(last)){
+      st.dir = isFinite(st.last) ? (last>st.last?1:(last<st.last?-1:0)) : 0;
+      st.last=last;
     }
-    if(d.price24hPcnt!==undefined) st.pcnt=parseFloat(d.price24hPcnt);
-    paint(sym);
+    if(isFinite(pcnt)) st.pcnt=pcnt;
+    if(!alive){ alive=true; clearTimeout(watch); stopPoll(); }
+    paint(coin);
   }
   function mark(cls,title){ dot.className="tk-dot"+(cls?" "+cls:""); dot.title=title; }
 
+  /* ---- daftar sumber, dicoba berurutan ---- */
+  var SRC=[
+    { n:"Bybit", url:"wss://stream.bybit.com/v5/public/linear",
+      sub:function(){ return JSON.stringify({op:"subscribe",
+             args:COINS.map(function(c){ return "tickers."+c+"USDT"; })}); },
+      ping:function(){ return JSON.stringify({op:"ping"}); },
+      read:function(m){
+        if(!m.topic || !m.data) return;
+        var d=m.data, c=String(d.symbol||"").replace("USDT","");
+        feed(c, d.lastPrice!==undefined?parseFloat(d.lastPrice):NaN,
+                d.price24hPcnt!==undefined?parseFloat(d.price24hPcnt):NaN);
+      } },
+    { n:"Binance", url:"wss://stream.binance.com:9443/stream?streams="+
+        COINS.map(function(c){ return c.toLowerCase()+"usdt@ticker"; }).join("/"),
+      read:function(m){
+        var d=m.data||m; if(!d || !d.s) return;
+        feed(String(d.s).replace("USDT",""), parseFloat(d.c), parseFloat(d.P)/100);
+      } },
+    { n:"OKX", url:"wss://ws.okx.com:8443/ws/v5/public",
+      sub:function(){ return JSON.stringify({op:"subscribe",
+             args:COINS.map(function(c){ return {channel:"tickers",instId:c+"-USDT"}; })}); },
+      ping:function(){ return "ping"; },
+      read:function(m){
+        if(!m.data || !m.data.length) return;
+        m.data.forEach(function(d){
+          var c=String(d.instId||"").split("-")[0];
+          var last=parseFloat(d.last), open=parseFloat(d.open24h);
+          feed(c, last, (isFinite(open)&&open>0) ? (last-open)/open : NaN);
+        });
+      } }
+  ];
+
+  function cleanup(){
+    clearInterval(ping); clearTimeout(watch);
+    try{ if(ws){ ws.onclose=null; ws.onerror=null; ws.close(); } }catch(e){}
+    ws=null;
+  }
   function connect(){
-    if(dead) return;
-    try{ ws=new WebSocket("wss://stream.bybit.com/v5/public/linear"); }
-    catch(e){ startPoll(); return; }
+    if(paused) return;
+    if(srcIdx>=SRC.length){ srcIdx=0; startPoll(); return; }   // semua WS gagal -> REST
+    var s=SRC[srcIdx], closed=false;
+    alive=false;
+    mark("","Menyambung ke "+s.n+"\u2026");
+    try{ ws=new WebSocket(s.url); }catch(e){ srcIdx++; connect(); return; }
+
+    watch=setTimeout(function(){                    // tidak ada data dalam 7 detik -> sumber lain
+      if(alive || paused) return;
+      closed=true; cleanup(); srcIdx++; connect();
+    },7000);
+
     ws.onopen=function(){
-      tries=0; mark("on","Realtime \u00b7 Bybit"); stopPoll();
-      ws.send(JSON.stringify({op:"subscribe",args:COINS.map(function(s){ return "tickers."+s; })}));
-      clearInterval(ping);
-      ping=setInterval(function(){
-        if(ws && ws.readyState===1) ws.send(JSON.stringify({op:"ping"}));
-      },20000);
+      if(s.sub) ws.send(s.sub());
+      if(s.ping){
+        clearInterval(ping);
+        ping=setInterval(function(){ if(ws&&ws.readyState===1) ws.send(s.ping()); },20000);
+      }
     };
     ws.onmessage=function(ev){
+      if(ev.data==="pong") return;
       var m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
-      if(m && m.topic && m.data) take(m.data);
-    };
-    ws.onclose=function(){
-      clearInterval(ping);
-      mark("off","Terputus \u00b7 mencoba lagi");
-      if(dead) return;
-      startPoll();
-      setTimeout(connect, Math.min(20000, 1500*Math.pow(2,Math.min(tries++,4))));
+      var was=alive;
+      try{ s.read(m); }catch(e){}
+      if(alive && !was) mark("on","Realtime \u00b7 "+s.n);
     };
     ws.onerror=function(){ try{ ws.close(); }catch(e){} };
+    ws.onclose=function(){
+      if(closed) return;            // error + close bisa terpanggil dua kali
+      closed=true;
+      clearInterval(ping);
+      if(paused) return;
+      if(alive){                                    // sempat hidup: sambung ulang ke sumber sama
+        mark("off","Terputus \u00b7 menyambung ulang");
+        startPoll();
+        setTimeout(connect,2500);
+      } else { srcIdx++; connect(); }               // belum pernah hidup: coba sumber berikutnya
+    };
   }
-  /* cadangan: ambil lewat REST kalau WebSocket diblokir jaringan */
-  function fetchOnce(){
-    fetch("https://api.bybit.com/v5/market/tickers?category=linear")
-      .then(function(r){ return r.json(); })
+
+  /* ---- cadangan REST kalau seluruh WebSocket diblokir ---- */
+  var REST=[
+    { n:"Bybit", url:"https://api.bybit.com/v5/market/tickers?category=spot",
+      read:function(j){
+        var l=(j&&j.result&&j.result.list)||[]; var got=0;
+        l.forEach(function(d){
+          var c=String(d.symbol||""); if(c.slice(-4)!=="USDT") return;
+          c=c.slice(0,-4); if(cells[c]===undefined) return;
+          feed(c, parseFloat(d.lastPrice), parseFloat(d.price24hPcnt)); got++;
+        });
+        return got>0;
+      } },
+    { n:"Binance", url:"https://api.binance.com/api/v3/ticker/24hr",
+      read:function(j){
+        var got=0;
+        (j||[]).forEach(function(d){
+          var c=String(d.symbol||""); if(c.slice(-4)!=="USDT") return;
+          c=c.slice(0,-4); if(cells[c]===undefined) return;
+          feed(c, parseFloat(d.lastPrice), parseFloat(d.priceChangePercent)/100); got++;
+        });
+        return got>0;
+      } },
+    { n:"CoinGecko",
+      url:"https://api.coingecko.com/api/v3/simple/price?ids="+
+          COINS.map(function(c){ return CG[c]; }).join(",")+
+          "&vs_currencies=usd&include_24hr_change=true",
+      read:function(j){
+        var got=0;
+        COINS.forEach(function(c){
+          var d=j&&j[CG[c]]; if(!d) return;
+          feed(c, d.usd, (d.usd_24h_change||0)/100); got++;
+        });
+        return got>0;
+      } }
+  ];
+  var restIdx=0;
+  function restCycle(i){                 // satu rantai, indeks lokal: tidak bisa saling menimpa
+    if(paused) return;
+    if(i>=REST.length){ mark("off","Harga tak terjangkau"); return; }
+    var r=REST[i];
+    fetch(r.url,{cache:"no-store"})
+      .then(function(x){ return x.json(); })
       .then(function(j){
-        var list=(j&&j.result&&j.result.list)||[];
-        var want={}; COINS.forEach(function(s){ want[s]=1; });
-        list.forEach(function(d){ if(want[d.symbol]) take(d); });
-        mark("on","Diperbarui berkala \u00b7 Bybit");
+        if(r.read(j)){ restIdx=i; mark("on","Diperbarui berkala \u00b7 "+r.n); }
+        else restCycle(i+1);
       })
-      .catch(function(){ mark("off","Harga tak terjangkau"); });
+      .catch(function(){ restCycle(i+1); });
   }
-  function startPoll(){ if(poll) return; fetchOnce(); poll=setInterval(fetchOnce,15000); }
+  function restTick(){ restCycle(restIdx); }
+  function startPoll(){ if(poll) return; restTick(); poll=setInterval(restTick,20000); }
   function stopPoll(){ clearInterval(poll); poll=null; }
 
-  /* klik koin -> tampilkan di Grafik pasar */
   track.addEventListener("click",function(ev){
     var it=ev.target.closest ? ev.target.closest("[data-sym]") : null;
     if(!it) return;
@@ -1413,17 +1503,12 @@
     if(card) card.scrollIntoView({behavior:"smooth",block:"start"});
   });
 
-  /* hemat daya saat tab tidak terlihat */
   document.addEventListener("visibilitychange",function(){
-    if(document.hidden){
-      dead=true; stopPoll(); clearInterval(ping);
-      try{ if(ws) ws.close(); }catch(e){}
-    } else if(dead){
-      dead=false; tries=0; mark("","Menyambung\u2026"); connect();
-    }
+    if(document.hidden){ paused=true; cleanup(); stopPoll(); }
+    else if(paused){ paused=false; srcIdx=0; restIdx=0; connect(); }
   });
 
-  build(); mark("","Menyambung\u2026"); connect();
+  build(); connect();
 })();
 
 /* tinggi layar yang benar-benar terlihat (100vh di Android mengukur layar tanpa bilah alamat) */

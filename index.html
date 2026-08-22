@@ -101,6 +101,41 @@
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
   @media(max-width:600px){.sync span{display:none}.sync{padding:9px}}
 
+  /* ---------- pita harga ---------- */
+  .ticker{position:relative;overflow:hidden;height:46px;display:flex;align-items:center;
+          border-radius:999px;border:1px solid var(--edge);background:var(--glass);
+          backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+          box-shadow:var(--shadow);margin-bottom:14px}
+  .ticker::before,.ticker::after{content:"";position:absolute;top:0;bottom:0;width:44px;z-index:2;
+          pointer-events:none}
+  .ticker::before{left:0;background:linear-gradient(90deg,rgba(255,255,255,.92),rgba(255,255,255,0))}
+  .ticker::after{right:0;background:linear-gradient(270deg,rgba(255,255,255,.92),rgba(255,255,255,0))}
+  .tk-track{display:flex;white-space:nowrap;will-change:transform;
+            animation:tkroll 52s linear infinite}
+  .ticker:hover .tk-track,.ticker:active .tk-track{animation-play-state:paused}
+  @keyframes tkroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .tk-set{display:flex}
+  .tk-i{display:inline-flex;align-items:center;gap:8px;margin-right:26px;cursor:pointer;
+        font-size:12.5px;color:var(--ink);transition:opacity .15s}
+  .tk-i:hover{opacity:.6}
+  .tk-s{font-weight:800;letter-spacing:-.01em}
+  .tk-p{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums;transition:color .3s}
+  .tk-p.flash-up{color:var(--jade)} .tk-p.flash-dn{color:var(--brick)}
+  .tk-c{font-family:var(--mono);font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 7px}
+  .tk-c.up{background:var(--jade-tint);color:#0a7d52}
+  .tk-c.down{background:var(--brick-tint);color:#B93338}
+  .tk-c.flat{background:rgba(21,23,43,.06);color:var(--ink3)}
+  .tk-dot{position:absolute;right:14px;top:50%;transform:translateY(-50%);z-index:3;
+          width:7px;height:7px;border-radius:50%;background:var(--ochre);
+          box-shadow:0 0 0 3px rgba(255,255,255,.9);animation:pulse 1.2s ease-in-out infinite}
+  .tk-dot.on{background:var(--jade);animation:none}
+  .tk-dot.off{background:var(--ink3);animation:none}
+  @media(max-width:520px){ .ticker{height:42px} .tk-i{font-size:11.5px;margin-right:20px} }
+  @media (prefers-reduced-motion:reduce){
+    .tk-track{animation:none}
+    .ticker{overflow-x:auto;scrollbar-width:none}
+  }
+
   /* ---------- kartu kaca ---------- */
   .card,.hero{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);
         backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);
@@ -726,6 +761,11 @@
     </div>
   </header>
 
+  <div class="ticker" id="ticker" aria-label="Harga koin realtime">
+    <div class="tk-track" id="tk-track"></div>
+    <span class="tk-dot" id="tk-dot" title="Menyambung…"></span>
+  </div>
+
   <section class="hero" id="sec-top">
     <div class="hero-hd">
       <span class="hero-k">Equity realisasi</span>
@@ -1258,6 +1298,134 @@
 </nav>
 
 <script>
+/* pita harga realtime dari Bybit (WebSocket publik, tanpa kunci API) */
+(function(){
+  var track=document.getElementById("tk-track"), dot=document.getElementById("tk-dot");
+  if(!track) return;
+
+  var COINS=["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT",
+             "DOGEUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","SUIUSDT"];
+  var cells={}, state={}, ws=null, ping=null, tries=0, poll=null, dead=false;
+
+  function fmt(v){
+    var n=Math.abs(v);
+    var d = n>=10 ? 2 : n>=1 ? 3 : n>=0.01 ? 4 : 6;
+    return "$"+v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function build(){
+    function set(){
+      var wrap=document.createElement("div"); wrap.className="tk-set";
+      COINS.forEach(function(sym){
+        var it=document.createElement("span");
+        it.className="tk-i"; it.setAttribute("data-sym",sym);
+        var s=document.createElement("b"); s.className="tk-s"; s.textContent=sym.replace("USDT","");
+        var p=document.createElement("span"); p.className="tk-p"; p.textContent="\u2014";
+        var c=document.createElement("span"); c.className="tk-c flat"; c.textContent="\u00b7\u00b7";
+        it.appendChild(s); it.appendChild(p); it.appendChild(c);
+        wrap.appendChild(it);
+        (cells[sym]=cells[sym]||[]).push({p:p,c:c});
+      });
+      return wrap;
+    }
+    track.appendChild(set()); track.appendChild(set());   // dua salinan untuk gulir mulus
+  }
+  function paint(sym){
+    var st=state[sym], list=cells[sym];
+    if(!st || !list) return;
+    list.forEach(function(el){
+      if(isFinite(st.last)){
+        el.p.textContent=fmt(st.last);
+        if(st.dir){
+          el.p.classList.remove("flash-up","flash-dn");
+          void el.p.offsetWidth;
+          el.p.classList.add(st.dir>0?"flash-up":"flash-dn");
+          setTimeout(function(){ el.p.classList.remove("flash-up","flash-dn"); },700);
+        }
+      }
+      if(isFinite(st.pcnt)){
+        var v=st.pcnt*100;
+        el.c.className="tk-c "+(v>0?"up":(v<0?"down":"flat"));
+        el.c.textContent=(v>0?"+":"")+v.toFixed(2)+"%";
+      }
+    });
+  }
+  function take(d){
+    if(!d || !d.symbol) return;
+    var sym=d.symbol, st=state[sym]||(state[sym]={last:NaN,pcnt:NaN});
+    if(d.lastPrice!==undefined){
+      var v=parseFloat(d.lastPrice);
+      st.dir = isFinite(st.last) ? (v>st.last?1:(v<st.last?-1:0)) : 0;
+      st.last=v;
+    }
+    if(d.price24hPcnt!==undefined) st.pcnt=parseFloat(d.price24hPcnt);
+    paint(sym);
+  }
+  function mark(cls,title){ dot.className="tk-dot"+(cls?" "+cls:""); dot.title=title; }
+
+  function connect(){
+    if(dead) return;
+    try{ ws=new WebSocket("wss://stream.bybit.com/v5/public/linear"); }
+    catch(e){ startPoll(); return; }
+    ws.onopen=function(){
+      tries=0; mark("on","Realtime \u00b7 Bybit"); stopPoll();
+      ws.send(JSON.stringify({op:"subscribe",args:COINS.map(function(s){ return "tickers."+s; })}));
+      clearInterval(ping);
+      ping=setInterval(function(){
+        if(ws && ws.readyState===1) ws.send(JSON.stringify({op:"ping"}));
+      },20000);
+    };
+    ws.onmessage=function(ev){
+      var m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+      if(m && m.topic && m.data) take(m.data);
+    };
+    ws.onclose=function(){
+      clearInterval(ping);
+      mark("off","Terputus \u00b7 mencoba lagi");
+      if(dead) return;
+      startPoll();
+      setTimeout(connect, Math.min(20000, 1500*Math.pow(2,Math.min(tries++,4))));
+    };
+    ws.onerror=function(){ try{ ws.close(); }catch(e){} };
+  }
+  /* cadangan: ambil lewat REST kalau WebSocket diblokir jaringan */
+  function fetchOnce(){
+    fetch("https://api.bybit.com/v5/market/tickers?category=linear")
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var list=(j&&j.result&&j.result.list)||[];
+        var want={}; COINS.forEach(function(s){ want[s]=1; });
+        list.forEach(function(d){ if(want[d.symbol]) take(d); });
+        mark("on","Diperbarui berkala \u00b7 Bybit");
+      })
+      .catch(function(){ mark("off","Harga tak terjangkau"); });
+  }
+  function startPoll(){ if(poll) return; fetchOnce(); poll=setInterval(fetchOnce,15000); }
+  function stopPoll(){ clearInterval(poll); poll=null; }
+
+  /* klik koin -> tampilkan di Grafik pasar */
+  track.addEventListener("click",function(ev){
+    var it=ev.target.closest ? ev.target.closest("[data-sym]") : null;
+    if(!it) return;
+    var pair="BYBIT:"+it.getAttribute("data-sym")+".P";
+    if(window.__tvApply) window.__tvApply(pair);
+    if(window.__tvPref) window.__tvPref.set(pair);
+    var card=document.getElementById("sec-tv");
+    if(card) card.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+
+  /* hemat daya saat tab tidak terlihat */
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){
+      dead=true; stopPoll(); clearInterval(ping);
+      try{ if(ws) ws.close(); }catch(e){}
+    } else if(dead){
+      dead=false; tries=0; mark("","Menyambung\u2026"); connect();
+    }
+  });
+
+  build(); mark("","Menyambung\u2026"); connect();
+})();
+
 /* tinggi layar yang benar-benar terlihat (100vh di Android mengukur layar tanpa bilah alamat) */
 (function(){
   function vh(){

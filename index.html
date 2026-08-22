@@ -638,12 +638,10 @@
   .cl-tabs button{flex:1}
   .sim-row{margin-bottom:11px}
   .sim-row.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .sim-par{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:13px 0}
-  .sim-par div{background:rgba(21,23,43,.045);border-radius:11px;padding:8px 9px;min-width:0}
-  .sim-par .pk{display:block;font-size:8.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
-               color:var(--ink3);margin-bottom:2px}
-  .sim-par b{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--ink2);
-             white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .sim-par{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0 9px}
+  .sim-par input{font-size:12.5px;padding:9px 11px}
+  .sim-par .unit{font-size:10px}
+  .sim-note{margin:0 0 13px;font-size:10.5px;color:var(--ink3);line-height:1.5}
   .sim-out{background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.95);border-radius:18px;
            padding:14px 16px;text-align:right;box-shadow:inset 0 2px 5px rgba(21,23,43,.05)}
   .sim-out .sk{display:block;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
@@ -1114,12 +1112,22 @@
         <div class="field"><label for="sm-exit">Harga exit</label>
           <div class="in"><input class="pad" type="number" id="sm-exit" step="0.01"><span class="unit">USD</span></div></div>
       </div>
-      <div class="sim-par" id="sm-par"></div>
+      <div class="sim-par">
+        <div class="field"><label for="sm-modal">Modal</label>
+          <div class="in"><input class="pad" type="number" id="sm-modal" step="10" min="1"><span class="unit">USD</span></div></div>
+        <div class="field"><label for="sm-pct">Porsi modal</label>
+          <div class="in"><input class="pad" type="number" id="sm-pct" step="5" min="1" max="100"><span class="unit">%</span></div></div>
+        <div class="field"><label for="sm-lev">Leverage</label>
+          <div class="in"><input class="pad" type="number" id="sm-lev" step="1" min="1"><span class="unit">&times;</span></div></div>
+        <div class="field"><label for="sm-kurs">Kurs</label>
+          <div class="in"><input class="pad" type="number" id="sm-kurs" step="100" min="1"><span class="unit">IDR</span></div></div>
+      </div>
+      <p class="sim-note">Nilai awal mengikuti Parameter dan disetel ulang setiap kalkulator dibuka. Perubahan di sini hanya untuk simulasi.</p>
       <div class="sim-out">
         <span class="sk">Estimasi profit bersih</span>
         <b id="sm-usd">$0.00</b>
         <span class="si" id="sm-idr">Rp0</span>
-        <span class="sp" id="sm-pct">0.00% dari margin</span>
+        <span class="sp" id="sm-roi">0.00% dari margin</span>
       </div>
       <div class="sim-grid" id="sm-detail"></div>
     </div>
@@ -1519,31 +1527,34 @@
       simCalc();
     }
     function $c(id){ return document.getElementById(id); }
-    function simPrefill(){
+    /* setel ulang seluruh isi simulasi dari Parameter */
+    function simReset(){
       var p=P();
-      if(!simInit){
-        simSide = p.side==="short" ? "short" : "long";
-        $c("sm-long").setAttribute("aria-pressed", simSide==="long"?"true":"false");
-        $c("sm-short").setAttribute("aria-pressed", simSide==="short"?"true":"false");
-        simInit=true;
-      }
-      if(!$c("sm-entry").value) $c("sm-entry").value = p.price;
-      if(!$c("sm-exit").value)
-        $c("sm-exit").value = (simSide==="long" ? p.price + p.range : p.price - p.range).toFixed(2);
+      simSide = p.side==="short" ? "short" : "long";
+      $c("sm-long").setAttribute("aria-pressed", simSide==="long"?"true":"false");
+      $c("sm-short").setAttribute("aria-pressed", simSide==="short"?"true":"false");
+      $c("sm-entry").value = p.price;
+      $c("sm-exit").value  = (simSide==="long" ? p.price + p.range : p.price - p.range).toFixed(2);
+      $c("sm-modal").value = p.modal;
+      $c("sm-pct").value   = Math.round((p.pct>1 ? p.pct : p.pct*100)*100)/100;
+      $c("sm-lev").value   = p.lev;
+      $c("sm-kurs").value  = p.kurs;
+      simInit=true;
+    }
+    function numOr(id,fb){
+      var v=parseFloat($c(id).value);
+      return (isFinite(v) && v>0) ? v : fb;
     }
     function simCalc(){
       var p=P();
       var entry=parseFloat($c("sm-entry").value), exit=parseFloat($c("sm-exit").value);
-      var pf = p.pct>1 ? p.pct/100 : p.pct;   // parameter disimpan sebagai pecahan
-      var margin = p.modal * pf;
-      var notional = margin * p.lev;
-
-      $c("sm-par").innerHTML=[
-        ["Modal", nUSD(p.modal,0)],
-        ["Porsi", (Math.round((p.pct>1?p.pct:p.pct*100)*100)/100)+"%"],
-        ["Leverage", p.lev+"\u00d7"],
-        ["Kurs", nIDR(p.kurs)]
-      ].map(function(x){ return '<div><span class="pk">'+x[0]+'</span><b>'+x[1]+'</b></div>'; }).join("");
+      var modal = numOr("sm-modal", p.modal);
+      var lev   = numOr("sm-lev",   p.lev);
+      var kurs  = numOr("sm-kurs",  p.kurs);
+      var pctIn = parseFloat($c("sm-pct").value);
+      var pf    = (isFinite(pctIn) && pctIn>0) ? pctIn/100 : (p.pct>1 ? p.pct/100 : p.pct);
+      var margin = modal * pf;
+      var notional = margin * lev;
 
       var ok = isFinite(entry) && entry>0 && isFinite(exit) && exit>0;
       var qty = ok ? notional/entry : 0;
@@ -1553,14 +1564,14 @@
       var fee  = ok ? (p.cost||0)*qty : 0;
       var net  = gross - fee;
       var roiM = margin>0 ? net/margin : 0;
-      var roiE = p.modal>0 ? net/p.modal : 0;
+      var roiE = modal>0 ? net/modal : 0;
 
       var cls = !ok ? "" : (net>0?"up":(net<0?"down":""));
       var b=$c("sm-usd");
       b.className=cls;
       b.textContent = ok ? nUSD(net) : "\u2014";
-      $c("sm-idr").textContent = ok ? nIDR(net*p.kurs) : "\u2014";
-      var sp=$c("sm-pct");
+      $c("sm-idr").textContent = ok ? nIDR(net*kurs) : "\u2014";
+      var sp=$c("sm-roi");
       sp.className="sp "+(ok?(net>0?"up":(net<0?"down":"flat")):"flat");
       sp.textContent = ok ? (net>0?"+":"")+nPct(roiM)+" dari margin" : "isi harga entry & exit";
 
@@ -1584,17 +1595,23 @@
       $c("cl-t-sim").setAttribute("aria-pressed", t==="sim"?"true":"false");
       $c("cl-pane-num").hidden = t!=="num";
       $c("cl-pane-sim").hidden = t!=="sim";
-      if(t==="sim"){ simPrefill(); simCalc(); }
+      if(t==="sim"){ if(!simInit) simReset(); simCalc(); }
       msg.textContent="";
     }
     $c("cl-t-num").addEventListener("click",function(){ setTab("num"); });
     $c("cl-t-sim").addEventListener("click",function(){ setTab("sim"); });
     $c("sm-long").addEventListener("click",function(){ simSet("long"); });
     $c("sm-short").addEventListener("click",function(){ simSet("short"); });
-    $c("sm-entry").addEventListener("input",simCalc);
-    $c("sm-exit").addEventListener("input",simCalc);
+    ["sm-entry","sm-exit","sm-modal","sm-pct","sm-lev","sm-kurs"].forEach(function(id){
+      $c(id).addEventListener("input",simCalc);
+    });
 
-    function open(){ sheet.hidden=false; if(tab==="sim"){ simPrefill(); simCalc(); } else show(); if(window.__icons) window.__icons(); }
+    function open(){
+      sheet.hidden=false;
+      simReset();                       // basis selalu dari Parameter
+      if(tab==="sim") simCalc(); else show();
+      if(window.__icons) window.__icons();
+    }
     function close(){ sheet.hidden=true; }
     document.getElementById("qa-calc").addEventListener("click",open);
     document.getElementById("cl-x").addEventListener("click",close);

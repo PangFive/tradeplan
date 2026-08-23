@@ -429,6 +429,33 @@
                 padding:1px 5px;border-radius:5px}
   @media(max-width:720px){ .tv-wrap{height:380px} .tv-custom{min-width:100%} }
 
+  /* ---------- berita ---------- */
+  .nw-btc{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink2);
+          background:rgba(var(--b),calc(var(--ba)*.05));border-radius:999px;padding:5px 11px;white-space:nowrap}
+  .nw-wrap{position:relative;height:430px;overflow:hidden;border-radius:var(--r-sm);
+           border:1px solid rgba(var(--w),calc(var(--wa)*.95));background:rgba(var(--w),calc(var(--wa)*.6));
+           box-shadow:inset 0 2px 5px rgba(var(--sh),.05)}
+  .nw-wrap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;pointer-events:none;z-index:2;
+           background:linear-gradient(0deg,var(--fade),transparent)}
+  .nw-track{padding:0 0 4px}
+  .nw-i{display:block;padding:12px 14px;border-bottom:1px solid var(--line2);text-decoration:none;color:inherit}
+  .nw-i:last-child{border-bottom:0}
+  .nw-i:hover{background:rgba(var(--w),calc(var(--wa)*.85))}
+  .nw-i.fresh{animation:nwin .8s ease}
+  @keyframes nwin{from{background:var(--ochre-tint)}to{background:transparent}}
+  .nw-top{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+  .nw-t{font-family:var(--mono);font-size:10px;color:var(--ink3);white-space:nowrap}
+  .nw-src{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);
+          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+  .nw-im{margin-left:auto;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+         border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .nw-im.up{background:var(--jade-tint);color:var(--jade)}
+  .nw-im.down{background:var(--brick-tint);color:var(--brick)}
+  .nw-im.flat{background:rgba(var(--b),calc(var(--ba)*.06));color:var(--ink3)}
+  .nw-h{font-size:13px;font-weight:600;line-height:1.45;color:var(--ink)}
+  .nw-msg{padding:26px 16px;text-align:center;font-size:12.5px;color:var(--ink3);line-height:1.6}
+  @media(max-width:640px){ .nw-wrap{height:360px} .nw-src{max-width:96px} }
+
   /* ---------- form catat ---------- */
   .logform{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;align-items:start}
   .logform .hint{min-height:14px}
@@ -1078,6 +1105,24 @@
         </div>
       </section>
 
+      <section class="card" id="sec-news">
+        <div class="card-hd">
+          <div class="hd-l"><span class="hd-ic o"><i data-lucide="newspaper"></i></span><h2>Berita pasar</h2></div>
+          <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">
+            <span class="nw-btc" id="nw-btc">BTC &mdash;</span>
+            <div class="seg" role="group" aria-label="Saring berita">
+              <button id="nw-all" aria-pressed="true">Semua</button>
+              <button id="nw-btconly" aria-pressed="false">BTC</button>
+            </div>
+            <button class="mini" id="nw-play" title="Jeda gulir"><i data-lucide="pause"></i></button>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div class="nw-wrap" id="nw-wrap"><div class="nw-track" id="nw-track"></div></div>
+          <p class="tv-note" id="nw-note">Dampak adalah perkiraan dari kata kunci judul, bukan analisis. Ketuk judul untuk membuka sumbernya.</p>
+        </div>
+      </section>
+
       <section class="card" id="sec-log">
         <div class="card-hd">
           <div class="hd-l"><span class="hd-ic g"><i data-lucide="notebook-pen"></i></span><h2>Catat profit harian</h2></div>
@@ -1429,6 +1474,174 @@
 </nav>
 
 <script>
+/* berita pasar: gulir vertikal + perkiraan dampak ke BTC */
+(function(){
+  var wrap=document.getElementById("nw-wrap"), track=document.getElementById("nw-track");
+  if(!wrap||!track) return;
+
+  var BULL=[["all-time high",3],["record high",3],["etf inflow",3],["approval",3],["approved",3],
+    ["rate cut",3],["surge",2],["soar",2],["rally",2],["jump",2],["spike",2],["bullish",2],
+    ["adoption",2],["institutional",2],["accumulat",2],["inflow",2],["partnership",1],["upgrade",1],
+    ["dovish",2],["buy",1],["gain",1],["rise",1],["rises",1],["climbs",1],["breakout",2],["halving",1],
+    ["reserve",1],["treasury",1],["long",1]];
+  var BEAR=[["crash",3],["plunge",3],["hack",3],["exploit",3],["lawsuit",2],["sues",2],["ban ",2],
+    ["banned",2],["outflow",2],["liquidat",2],["selloff",2],["sell-off",2],["bearish",2],["slump",2],
+    ["tumble",2],["drop",2],["falls",2],["fell",2],["decline",2],["rate hike",3],["hawkish",2],
+    ["fraud",3],["rejected",2],["delay",1],["fear",1],["warns",1],["probe",1],["seized",2],["dump",2],
+    ["capitulation",2],["short",1]];
+
+  var items=[], filterBtc=false, playing=true, off=0, last=0, raf=null, seen={}, first=true;
+
+  function score(t){
+    var s=t.toLowerCase(), n=0;
+    BULL.forEach(function(k){ if(s.indexOf(k[0])>=0) n+=k[1]; });
+    BEAR.forEach(function(k){ if(s.indexOf(k[0])>=0) n-=k[1]; });
+    var direct = /bitcoin|btc|fed|inflation|cpi|etf|sec |rate/.test(s);
+    if(!direct) n=Math.round(n/2);
+    return {n:n, direct:direct};
+  }
+  function impact(t){
+    var r=score(t);
+    if(r.n>=3)  return ["up","Bullish kuat"];
+    if(r.n>0)   return ["up","Bullish"];
+    if(r.n<=-3) return ["down","Bearish kuat"];
+    if(r.n<0)   return ["down","Bearish"];
+    return ["flat", r.direct?"Netral":"Dampak kecil"];
+  }
+  function ago(ts){
+    var d=Math.max(0,Math.floor(Date.now()/1000-ts));
+    if(d<60) return "baru saja";
+    if(d<3600) return Math.floor(d/60)+" mnt lalu";
+    if(d<86400) return Math.floor(d/3600)+" jam lalu";
+    return Math.floor(d/86400)+" hr lalu";
+  }
+  function esc2(t){ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  function render(){
+    var list=items.filter(function(it){
+      return !filterBtc || /bitcoin|btc/i.test(it.title+" "+(it.cat||""));
+    }).slice(0,40);
+    if(!list.length){
+      track.innerHTML='<div class="nw-msg">Belum ada berita yang cocok.</div>';
+      return;
+    }
+    function block(mark){
+      return list.map(function(it){
+        var im=impact(it.title);
+        return '<a class="nw-i'+(mark&&!seen[it.id]?" fresh":"")+'" href="'+esc2(it.url)+'" target="_blank" rel="noopener">'
+          + '<span class="nw-top"><span class="nw-t">'+ago(it.ts)+'</span>'
+          + '<span class="nw-src">'+esc2(it.src)+'</span>'
+          + '<span class="nw-im '+im[0]+'">'+im[1]+'</span></span>'
+          + '<span class="nw-h">'+esc2(it.title)+'</span></a>';
+      }).join("");
+    }
+    track.innerHTML=block(!first)+block(false);   // dua salinan supaya gulir tak terputus
+    list.forEach(function(it){ seen[it.id]=1; });
+    first=false;
+    if(window.__icons) window.__icons();
+  }
+
+  /* gulir halus ke bawah, berhenti saat disentuh */
+  function frame(t){
+    raf=requestAnimationFrame(frame);
+    if(!last) last=t;
+    var dt=t-last; last=t;
+    if(!playing || wrap.matches(":hover") || document.hidden) return;
+    var half=track.scrollHeight/2;
+    if(half<40) return;
+    off += dt*0.018;                       // ~18 px per detik
+    if(off>=half) off-=half;
+    track.style.transform="translateY("+(-off)+"px)";
+  }
+  function setPlay(on){
+    playing=on;
+    var b=document.getElementById("nw-play");
+    b.innerHTML='<i data-lucide="'+(on?"pause":"play")+'"></i>';
+    b.title = on ? "Jeda gulir" : "Lanjutkan gulir";
+    if(window.__icons) window.__icons();
+  }
+  document.getElementById("nw-play").addEventListener("click",function(){ setPlay(!playing); });
+  document.getElementById("nw-all").addEventListener("click",function(){
+    filterBtc=false; this.setAttribute("aria-pressed","true");
+    document.getElementById("nw-btconly").setAttribute("aria-pressed","false");
+    off=0; render();
+  });
+  document.getElementById("nw-btconly").addEventListener("click",function(){
+    filterBtc=true; this.setAttribute("aria-pressed","true");
+    document.getElementById("nw-all").setAttribute("aria-pressed","false");
+    off=0; render();
+  });
+
+  /* harga BTC di kepala kartu, memakai data pita harga */
+  function btcTag(){
+    var el=document.getElementById("nw-btc");
+    var p=document.querySelector('.tk-i[data-sym="BTCUSDT"] .tk-p');
+    var c=document.querySelector('.tk-i[data-sym="BTCUSDT"] .tk-c');
+    if(!el||!p) return;
+    if(p.textContent && p.textContent!=="\u2014")
+      el.textContent="BTC "+p.textContent+(c&&c.textContent!=="\u00b7\u00b7" ? " \u00b7 "+c.textContent : "");
+  }
+  setInterval(btcTag,4000);
+
+  /* ---- sumber berita ---- */
+  var SRC=[
+    { n:"CryptoCompare",
+      url:"https://min-api.cryptocompare.com/data/v2/news/?lang=EN&excludeCategories=Sponsored",
+      read:function(j){
+        var d=(j&&j.Data)||[];
+        if(!d.length) return null;
+        return d.map(function(a){
+          return { id:"cc"+a.id, title:a.title, url:a.url, ts:+a.published_on,
+                   src:(a.source_info&&a.source_info.name)||a.source||"", cat:a.categories||"" };
+        });
+      } },
+    { n:"CoinTelegraph",
+      url:"https://api.allorigins.win/raw?url="+encodeURIComponent("https://cointelegraph.com/rss"),
+      xml:true,
+      read:function(txt){
+        var doc=new DOMParser().parseFromString(txt,"text/xml");
+        var nodes=doc.querySelectorAll("item"); if(!nodes.length) return null;
+        var out=[];
+        Array.prototype.forEach.call(nodes,function(it,i){
+          var t=(it.querySelector("title")||{}).textContent||"";
+          var l=(it.querySelector("link")||{}).textContent||"";
+          var d=(it.querySelector("pubDate")||{}).textContent||"";
+          out.push({ id:"ct"+i+t.slice(0,18), title:t, url:l,
+                     ts:Math.floor(new Date(d).getTime()/1000)||Math.floor(Date.now()/1000),
+                     src:"Cointelegraph", cat:"" });
+        });
+        return out;
+      } }
+  ];
+  var si=0;
+  function pull(i){
+    if(i>=SRC.length){
+      if(!items.length) track.innerHTML='<div class="nw-msg">Berita tidak dapat dimuat.<br>Jaringan mungkin memblokir sumbernya.</div>';
+      return;
+    }
+    var s=SRC[i];
+    fetch(s.url,{cache:"no-store"})
+      .then(function(r){ return s.xml ? r.text() : r.json(); })
+      .then(function(d){
+        var list=s.read(d);
+        if(!list || !list.length){ pull(i+1); return; }
+        si=i;
+        list.sort(function(a,b){ return b.ts-a.ts; });
+        items=list;
+        render();
+      })
+      .catch(function(){ pull(i+1); });
+  }
+  function refresh(){ pull(si); }
+
+  track.innerHTML='<div class="nw-msg">Memuat berita\u2026</div>';
+  pull(0);
+  setInterval(refresh,180000);           // segarkan tiap 3 menit
+  setInterval(function(){ if(items.length) render(); },60000);   // perbarui label waktu
+  setPlay(true);
+  raf=requestAnimationFrame(frame);
+})();
+
 /* pita harga realtime: beberapa sumber, berpindah otomatis kalau satu diblokir */
 (function(){
   var track=document.getElementById("tk-track"), dot=document.getElementById("tk-dot");

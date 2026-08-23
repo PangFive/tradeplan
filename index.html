@@ -1114,6 +1114,7 @@
               <button id="nw-all" aria-pressed="true">Semua</button>
               <button id="nw-btconly" aria-pressed="false">BTC</button>
             </div>
+            <button class="mini" id="nw-reload" title="Segarkan"><i data-lucide="refresh-cw"></i></button>
             <button class="mini" id="nw-play" title="Jeda gulir"><i data-lucide="pause"></i></button>
           </div>
         </div>
@@ -1583,59 +1584,113 @@
   }
   setInterval(btcTag,4000);
 
-  /* ---- sumber berita ---- */
-  var SRC=[
-    { n:"CryptoCompare",
-      url:"https://min-api.cryptocompare.com/data/v2/news/?lang=EN&excludeCategories=Sponsored",
-      read:function(j){
-        var d=(j&&j.Data)||[];
-        if(!d.length) return null;
-        return d.map(function(a){
-          return { id:"cc"+a.id, title:a.title, url:a.url, ts:+a.published_on,
-                   src:(a.source_info&&a.source_info.name)||a.source||"", cat:a.categories||"" };
-        });
-      } },
-    { n:"CoinTelegraph",
-      url:"https://api.allorigins.win/raw?url="+encodeURIComponent("https://cointelegraph.com/rss"),
-      xml:true,
-      read:function(txt){
-        var doc=new DOMParser().parseFromString(txt,"text/xml");
-        var nodes=doc.querySelectorAll("item"); if(!nodes.length) return null;
-        var out=[];
-        Array.prototype.forEach.call(nodes,function(it,i){
-          var t=(it.querySelector("title")||{}).textContent||"";
-          var l=(it.querySelector("link")||{}).textContent||"";
-          var d=(it.querySelector("pubDate")||{}).textContent||"";
-          out.push({ id:"ct"+i+t.slice(0,18), title:t, url:l,
-                     ts:Math.floor(new Date(d).getTime()/1000)||Math.floor(Date.now()/1000),
-                     src:"Cointelegraph", cat:"" });
-        });
-        return out;
-      } }
+  /* ---- sumber berita: dicoba berurutan sampai ada yang lolos ---- */
+  var FEEDS=[
+    ["Cointelegraph","https://cointelegraph.com/rss"],
+    ["CoinDesk","https://www.coindesk.com/arc/outboundfeeds/rss/"],
+    ["Decrypt","https://decrypt.co/feed"],
+    ["Bitcoin Magazine","https://bitcoinmagazine.com/feed"]
   ];
+  var PROXY=[
+    ["allorigins", function(u){ return "https://api.allorigins.win/raw?url="+encodeURIComponent(u); }],
+    ["codetabs",   function(u){ return "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u); }],
+    ["corsproxy",  function(u){ return "https://corsproxy.io/?url="+encodeURIComponent(u); }],
+    ["isomorphic", function(u){ return "https://cors.isomorphic-git.org/"+u; }]
+  ];
+  var SRC=[{ n:"CryptoCompare",
+             url:"https://min-api.cryptocompare.com/data/v2/news/?lang=EN&excludeCategories=Sponsored" }];
+  PROXY.forEach(function(p){
+    FEEDS.forEach(function(f){
+      SRC.push({ n:f[0]+" \u00b7 "+p[0], url:p[1](f[1]) });
+    });
+  });
+
+  function fromCC(d){
+    return d.map(function(a){
+      return { id:"cc"+a.id, title:a.title, url:a.url, ts:+a.published_on,
+               src:(a.source_info&&a.source_info.name)||a.source||"", cat:a.categories||"" };
+    });
+  }
+  function fromXML(txt){
+    var doc;
+    try{ doc=new DOMParser().parseFromString(txt,"text/xml"); }catch(e){ return null; }
+    if(!doc || doc.querySelector("parsererror")) return null;
+    var nodes=doc.querySelectorAll("item");
+    if(!nodes.length) nodes=doc.querySelectorAll("entry");
+    if(!nodes.length) return null;
+    var host=(doc.querySelector("channel > title")||{}).textContent||"";
+    var out=[];
+    Array.prototype.forEach.call(nodes,function(it,i){
+      var t=(it.querySelector("title")||{}).textContent||"";
+      var lNode=it.querySelector("link");
+      var l=lNode ? (lNode.textContent || lNode.getAttribute("href") || "") : "";
+      var dNode=it.querySelector("pubDate")||it.querySelector("published")||it.querySelector("updated");
+      var d=dNode?dNode.textContent:"";
+      if(!t) return;
+      out.push({ id:"x"+i+t.slice(0,24), title:t.trim(), url:l.trim(),
+                 ts:Math.floor(new Date(d).getTime()/1000)||Math.floor(Date.now()/1000),
+                 src:(host||"RSS").trim(), cat:"" });
+    });
+    return out.length?out:null;
+  }
+  function parseAny(txt){
+    var t=String(txt||"").replace(/^\uFEFF/,"").trim();
+    if(!t) return null;
+    if(t.charAt(0)==="{"||t.charAt(0)==="["){
+      var j; try{ j=JSON.parse(t); }catch(e){ return null; }
+      if(j && j.Data && j.Data.length) return fromCC(j.Data);
+      if(j && j.items && j.items.length){
+        return j.items.map(function(a,i){
+          return { id:"r"+i+String(a.title||"").slice(0,20), title:a.title, url:a.link,
+                   ts:Math.floor(new Date(a.pubDate).getTime()/1000)||Math.floor(Date.now()/1000),
+                   src:(j.feed&&j.feed.title)||"RSS", cat:"" };
+        });
+      }
+      if(j && typeof j.contents==="string") return parseAny(j.contents);
+      return null;
+    }
+    if(t.charAt(0)==="<") return fromXML(t);
+    return null;
+  }
+  function grab(url){
+    var ctl = window.AbortController ? new AbortController() : null;
+    var to = setTimeout(function(){ if(ctl) ctl.abort(); }, 9000);
+    return fetch(url, ctl?{signal:ctl.signal,cache:"no-store"}:{cache:"no-store"})
+      .then(function(r){ clearTimeout(to); if(!r.ok) throw new Error(r.status); return r.text(); });
+  }
+
   var si=0;
-  function pull(i){
+  function note(t){ var n=document.getElementById("nw-note"); if(n) n.textContent=t; }
+  function pull(i,depth){
+    if(depth>SRC.length){ return; }
     if(i>=SRC.length){
-      if(!items.length) track.innerHTML='<div class="nw-msg">Berita tidak dapat dimuat.<br>Jaringan mungkin memblokir sumbernya.</div>';
+      if(!items.length){
+        track.innerHTML='<div class="nw-msg">Berita tidak dapat dimuat.<br>'
+          +'Semua sumber terhalang jaringan. Tekan tombol segarkan untuk mencoba lagi.</div>';
+        note("Dampak adalah perkiraan dari kata kunci judul, bukan analisis.");
+      }
       return;
     }
     var s=SRC[i];
-    fetch(s.url,{cache:"no-store"})
-      .then(function(r){ return s.xml ? r.text() : r.json(); })
-      .then(function(d){
-        var list=s.read(d);
-        if(!list || !list.length){ pull(i+1); return; }
-        si=i;
-        list.sort(function(a,b){ return b.ts-a.ts; });
-        items=list;
-        render();
-      })
-      .catch(function(){ pull(i+1); });
+    grab(s.url).then(function(txt){
+      var list=parseAny(txt);
+      if(!list || !list.length){ pull(i+1,(depth||0)+1); return; }
+      si=i;
+      list.sort(function(a,b){ return b.ts-a.ts; });
+      items=list;
+      render();
+      note("Sumber: "+s.n+" \u00b7 dampak adalah perkiraan dari kata kunci judul, bukan analisis.");
+    }).catch(function(){ pull(i+1,(depth||0)+1); });
   }
-  function refresh(){ pull(si); }
+  function refresh(){ pull(si,0); }
+  var rb=document.getElementById("nw-reload");
+  if(rb) rb.addEventListener("click",function(){
+    track.innerHTML='<div class="nw-msg">Memuat berita\u2026</div>';
+    items=[]; off=0; pull(0,0);
+  });
 
   track.innerHTML='<div class="nw-msg">Memuat berita\u2026</div>';
-  pull(0);
+  pull(0,0);
   setInterval(refresh,180000);           // segarkan tiap 3 menit
   setInterval(function(){ if(items.length) render(); },60000);   // perbarui label waktu
   setPlay(true);

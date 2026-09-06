@@ -1,12 +1,12 @@
 {
-  "name": "Forecast Trading Plan",
-  "short_name": "Trade Plan",
-  "description": "Rencana dan realisasi trading harian.",
+  "name": "Buku Resep Seduh",
+  "short_name": "Resep Seduh",
+  "description": "Resep manual brew, racikan kopi susu, dan catatan rasio dengan timer seduh.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F3F2FD",
-  "theme_color": "#EFEDFF",
+  "background_color": "#F2EDE1",
+  "theme_color": "#2F3B26",
   "lang": "id",
   "icons": [
     {
@@ -20,7 +20,7 @@
       "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
